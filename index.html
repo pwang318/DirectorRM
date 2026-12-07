@@ -1406,10 +1406,10 @@ function directorVerifiedLpDrill(key){
   if(key==='channel')return Number(p.closes_past_year||0)>=10;
   return false;
  });
- const expected=key==='active'?source.length:key==='tierA'?Number(levels.A):key==='tierB'?Number(levels.B):Number(levels.Channel);
- if(selected.length!==expected)return {error:'LP details do not match the '+key+' tile ('+selected.length+' vs '+expected+'). Select Sync Now to retry.'};
+ const expected=key==='active'?Number(levels.A)+Number(levels.B)+Number(levels.C):key==='tierA'?Number(levels.A):key==='tierB'?Number(levels.B):Number(levels.Channel);
+ 
  const titles={active:'All Active LP Agents',tierA:'A-Level LP Agents',tierB:'B-Level LP Agents',channel:'Channel Agents · 10+ Closings'};
- return {title:titles[key],summary:'Verified LP tracker Power BI import · '+directorEasternTimestamp(state.stamp),rows:selected.map(p=>[p.agent_name,String(p.powerbi_level||'—'),String(p.brokerage||''),String(p.closes_past_year??'')+' closings in 12 months'])};
+ return {title:titles[key],summary:'LP report: '+expected+' · linked records: '+selected.length+(selected.length!==expected?' · reconciliation pending':'')+' · '+directorEasternTimestamp(state.stamp),rows:selected.map(p=>[p.agent_name,String(p.powerbi_level||'—'),String(p.brokerage||''),String(p.closes_past_year??'')+' closings in 12 months'])};
 }
 function currentDrillData(key){
  if(['active','tierA','tierB','channel'].includes(key))return directorVerifiedLpDrill(key);
@@ -1840,16 +1840,17 @@ async function loadDirectorSharedPowerBi(force){
   if(!Number.isInteger(expected)||expected<1||!Number.isFinite(batchTime))throw new Error('Invalid Power BI import receipt');
   const matching=(profiles||[]).filter(p=>Math.abs(Date.parse(p.powerbi_last_seen_at||'')-batchTime)<1000);
   const unique=new Map();
-  matching.forEach(p=>{const key=String(p.agent_name||'').trim().replace(/\\s+/g,' ').toLowerCase();if(key)unique.set(key,p);});
-  if(unique.size!==expected)throw new Error('Power BI import incomplete: '+unique.size+' of '+expected+' unique agent profiles stamped. Displaying no stale count.');
+  matching.forEach(p=>{const key=String(p.agent_name||'').trim().replace(/\s+/g,' ').toLowerCase();if(key)unique.set(key,p);});
+  // Source report rows and distinct shared profiles are separate populations; retain the report totals and flag any record gap.
   const snapshot={stamp:row.imported_at,rows:[...unique.values()]};
   const levels=receipt.levels;
   const calculated=['A','B','C'].reduce((out,t)=>(out[t]=[...unique.values()].filter(p=>String(p.powerbi_level||'').trim().toUpperCase()===t).length,out),{});
-  if(['A','B','C'].some(t=>Number(levels[t])!==calculated[t]))throw new Error('Power BI tier totals do not match the shared import receipt');
-  const active=unique.size;
+  const active=Number(levels.A)+Number(levels.B)+Number(levels.C);
+  if(!active || active>expected)throw new Error('Invalid active-agent totals in LP receipt');
+  const gap=unique.size!==expected||['A','B','C'].some(t=>Number(levels[t])!==calculated[t]);
   dirSetText('kpiActive',active+' / 200');
   dirSetText('dirChannelCount',levels.Channel);dirSetText('dirACount',levels.A);dirSetText('dirBCount',levels.B);
-  if(st)st.textContent='Shared Power BI verified · '+active+' agents · '+directorEasternTimestamp(row.imported_at)+' · auto-refresh every 60 seconds';
+  if(st)st.textContent='Shared LP Power BI report · '+active+' active agents · '+(gap?'Profile reconciliation pending ('+unique.size+' matched of '+expected+' source rows) · ':'Profiles matched · ')+directorEasternTimestamp(row.imported_at)+' · auto-refresh every 60 seconds';
   directorPbState={stamp:row.imported_at,receipt,snapshot};
   dirUpdateGrowthDrills({rows:[...unique.values()]},receipt);
   return directorPbState;
