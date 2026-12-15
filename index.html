@@ -226,20 +226,37 @@ body{background:var(--bg)}.app{grid-template-columns:224px minmax(0,1fr)}.side{b
 .side .trackerSwitch{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}.side .trackerSwitch a{padding:0 4px;min-width:0;font-size:9px}.side .brand{font-size:14px;white-space:normal}.side{overflow-x:hidden}.focusSnapshot{min-width:0}@media(max-width:1100px){.side .trackerSwitch{display:none}}
 
 .priorityExplanation{margin-top:9px}.priorityExplanation p{font-size:12px;line-height:1.6;color:var(--muted);margin:6px 0}.priorityExplanation p>b{color:var(--ink);display:block;font-size:10px;text-transform:uppercase;letter-spacing:.06em;margin-bottom:2px}.priorityContext{margin-top:9px}.priorityContext summary{font-size:11px;color:#386e64;cursor:pointer;padding:4px 0}.priorityContext p{white-space:pre-wrap;background:#f5f8f2;padding:10px;border-radius:8px}.focusQueue .queueItem{align-items:start}.focusQueue .queueTag{text-transform:none}.focusQueue .quickResultActions{margin-top:7px}.focusQueue .queueItem strong{font-size:15px}
-</style><style>.moveUpShortcut{margin:0 0 20px;padding:10px 0!important;text-align:left}.moveUpRow{display:grid;grid-template-columns:1.1fr 1fr 1.5fr auto;gap:20px;align-items:center;padding:18px 0;border-top:1px solid #e9e4f0}.moveUpRow p{margin:5px 0;font-size:13px;line-height:1.5}.moveUpRow progress{width:100%;max-width:170px;height:7px;accent-color:#8662b1}.moveUpActions{display:flex;flex-direction:column;gap:8px}#directorMoveUps{scroll-margin-top:20px}#directorMoveUps select{padding:8px;border:1px solid #ded5e9;border-radius:8px;background:white;color:#49355e}#directorMoveUps summary{cursor:pointer;font-size:12px;color:#756586}@media(max-width:800px){.moveUpRow{grid-template-columns:1fr 1fr}.moveUpRow>div:nth-child(3){grid-column:1/-1}.moveUpActions{flex-direction:row;grid-column:1/-1}}</style><style>.simpleReportDetails{border-top:1px solid #e4eae7;padding:15px 0}.simpleReportDetails>summary{cursor:pointer;font-weight:650;color:#35574f}.simpleReportDetails[open]>summary{margin-bottom:14px}#directorScoreTrendPanel .directorBriefOutput{min-height:270px;font-family:inherit;font-size:14px;line-height:1.65}#directorScoreTrendPanel .trendReportHead{margin-top:20px}</style><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script></head><body>
+</style><style>.moveUpShortcut{margin:0 0 20px;padding:10px 0!important;text-align:left}.moveUpRow{display:grid;grid-template-columns:1.1fr 1fr 1.5fr auto;gap:20px;align-items:center;padding:18px 0;border-top:1px solid #e9e4f0}.moveUpRow p{margin:5px 0;font-size:13px;line-height:1.5}.moveUpRow progress{width:100%;max-width:170px;height:7px;accent-color:#8662b1}.moveUpActions{display:flex;flex-direction:column;gap:8px}#directorMoveUps{scroll-margin-top:20px}#directorMoveUps select{padding:8px;border:1px solid #ded5e9;border-radius:8px;background:white;color:#49355e}#directorMoveUps summary{cursor:pointer;font-size:12px;color:#756586}@media(max-width:800px){.moveUpRow{grid-template-columns:1fr 1fr}.moveUpRow>div:nth-child(3){grid-column:1/-1}.moveUpActions{flex-direction:row;grid-column:1/-1}}</style><style>.simpleReportDetails{border-top:1px solid #e4eae7;padding:15px 0}.simpleReportDetails>summary{cursor:pointer;font-weight:650;color:#35574f}.simpleReportDetails[open]>summary{margin-bottom:14px}#directorScoreTrendPanel .directorBriefOutput{min-height:270px;font-family:inherit;font-size:14px;line-height:1.65}#directorScoreTrendPanel .trendReportHead{margin-top:20px}</style><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><style id="director-aligned-mobile">
+#directorDailyCompass[hidden]{display:none!important}
+.planTiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:9px;margin:12px 0}
+.planTiles>div{min-width:0;background:#f5f6fb;border:1px solid #e1e4ef;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:5px}
+.planTiles strong{font-size:25px;color:#352858}.planTiles small{font-size:12px;line-height:1.4}.planTiles span{font-weight:600;font-size:13px}
+#directorPlanTools>details{margin:10px 0!important}#directorPlanTools summary{cursor:pointer;padding:8px 0;min-height:44px}
+@media(max-width:600px){
+ .main,.view,.focusColumns>*,#directorFocusHome,#directorOperatingPlan,#directorPlanTools{min-width:0;max-width:100%}
+ #directorFocusHome .focusSnapshot,#directorFocusHome .focusColumns{grid-template-columns:minmax(0,1fr)!important}
+ #directorFocusHome button,#directorPlanTools button,.nav button{min-height:44px}
+ #directorFocusHome input,#directorPlanTools input,#directorPlanTools select,#directorPlanTools textarea{max-width:100%;min-width:0;font-size:16px}
+ #directorPlanTools .grid,.directorScoreGrid{grid-template-columns:minmax(0,1fr)!important}
+ #directorPlanTools{overflow-wrap:anywhere}#directorPlanTools details{overflow-x:auto}
+ .planTiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .directorScoreHead,.focusHeading,.focusSectionHead{flex-wrap:wrap}
+}
+</style></head><body>
 <div class="app"><aside class="side"><div class="brand">Director View</div><div class="trackerSwitch"><a class="current" href="#" data-view="overview">Director</a><a href="https://pwang318.github.io/amanda-tracker/">RM Tracker</a><a href="https://pwang318.github.io/core-team-tracker/">LP Tracker</a></div><div class="quickActions"><button id="logWorkBtn">+ Log My Work</button><button id="myActivityBtn">View My Activity</button><button id="addFeedbackBtn">+ Agent Feedback</button></div><div class="nav"><a href="./compensation-2027.html" style="display:block;grid-column:1/-1;padding:11px 12px;border:1px solid #ffffff55;border-radius:9px;background:#ffffff19;color:#fff;text-decoration:none;font-size:12px;font-weight:650">2027 Growth &amp; Bonus ↗</a><button class="active" data-view="overview">Today</button><button data-view="growth">Growth</button><button data-view="relationships">Relationships</button><button data-view="face-time">Face Time</button><button data-view="execution">Amanda Execution</button><button data-view="feedback">Agent Feedback</button><button data-view="impact">Director Impact</button><button data-view="priorities">Priorities</button></div><small>Executive overview first.<br>Details are one click underneath.</small></aside>
 <main class="main"><div class="top"><div><h1>Director Growth & Impact</h1><p>Start with the people and opportunities that need you most.</p><div class="syncStatusRow" style="display:flex;align-items:center;gap:8px;margin-top:4px">
 <span id="dirPowerBiStatus" style="font-size:10px;color:#667085">Waiting to sync shared tracker data…</span>
 <button id="dirSyncNow" type="button" style="border:1px solid #d7dfeb;background:#fff;border-radius:8px;padding:5px 9px;font-size:10px;cursor:pointer">Sync Now</button><button type="button" onclick="return directorExportLPAssignments()" style="border:1px solid #cbd5e1;background:#f8fbff;color:#153d65;border-radius:8px;padding:6px 10px;font-size:11px;font-weight:600;cursor:pointer">Export LP Assignments</button>
 </div></div><div class="controlbar"><div class="range"><button data-range="today">Today</button><button data-range="week">This Week</button><button class="active" data-range="month">This Month</button></div><button class="attentionBtn" data-drill="leadership"><span id="leadershipAttentionCount">0</span> NEED LEADERSHIP ↗</button></div></div>
 
+<script src="./operating-plan-2027.js?v=20261215-final"></script>
 <section class="view active" id="view-overview">
-<div class="card directorScore" id="directorWeightedScore"><div class="directorScoreHead"><div><div class="label">2026 WEIGHTED PORTFOLIO SCORECARD</div><h2>Progress toward year-end</h2><div class="meta">Loading live counts against this month’s tier targets…</div></div><div class="directorScoreTotal">— / 100<small>weighted score</small></div></div></div>
+<div class="card directorScore" id="directorWeightedScore"><div class="directorScoreHead"><div><div class="label">WEIGHTED PORTFOLIO SCORECARD</div><h2>Progress toward year-end</h2><div class="meta">Loading live counts against this month’s tier targets…</div></div><div class="directorScoreTotal">— / 100<small>weighted score</small></div></div></div>
 <div class="workbench">
 <div class="card workbenchCard"><div class="label">QUICK FIND</div><h2>Find an agent</h2><p class="workbenchIntro">Search your relationships or Amanda’s active prospects. Open the record or take action right here.</p><input class="directorSearch" id="directorQuickSearch" type="search" placeholder="Agent, email, phone, or prospect" autocomplete="off" aria-label="Find an agent or prospect"><div class="searchHint searchShortcut">Tip: press <kbd>Ctrl/⌘</kbd> + <kbd>K</kbd> to jump to search.</div><div class="searchResults" id="directorQuickResults"><div class="searchHint">Start typing to find an agent.</div></div><div class="workbenchLinks"><button type="button" data-view="relationships">All relationships</button><button type="button" data-view="growth">Growth opportunities</button></div></div>
 <div class="card workbenchCard"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px"><div><div class="label">YOUR FOCUS</div><h2>What needs your attention?</h2><p class="workbenchIntro" style="margin-bottom:0">Prioritized: at risk, due follow-ups, lead gaps, then growth.</p></div><div class="whoCount" id="directorQueueCount">—</div></div><div class="queueList" id="directorActionQueue"><div class="queueEmpty">Loading your current actions…</div></div><div class="workbenchLinks"><button type="button" data-drill="atRisk">At risk</button><button type="button" data-drill="upcoming7">Follow-ups</button><button type="button" data-drill="noLead14">No lead in 14+ days <span id="directorLeadCheckinCount">—</span></button><button type="button" data-drill="growthOpps">Growth</button></div></div>
 </div>
-<div class="card" style="margin-top:18px"><h3>2027 Realtor portfolio progress</h3><p class="meta" id="core2027Portfolio">Loading dated partner activity and rolling-year fundings…</p></div>
+<div class="card" style="margin-top:18px"><h3>2027 Realtor portfolio progress</h3><div class="meta" id="core2027Portfolio">Loading dated partner activity and rolling-year fundings…</div></div>
 <div class="grid kpis" id="overviewKpis"><div class="card click" data-drill="active"><div class="label">Total Active Agent Goal</div><div class="big" id="kpiActive">Loading…</div><div class="delta" id="kpiActiveDelta" data-live-delta="active">Latest shared Power BI</div><div class="hint">200 overall · Channel / A / B = 50% of score</div></div><div class="card click" data-drill="channel"><div class="label">Channel</div><div class="big"><span id="dirChannelCount">—</span></div><div class="delta" data-live-delta="channel">Latest shared Power BI</div></div><div class="card click" data-drill="tierA"><div class="label">A</div><div class="big"><span id="dirACount">—</span></div><div class="delta" data-live-delta="tierA">Latest shared Power BI</div></div><div class="card click" data-drill="tierB"><div class="label">B</div><div class="big"><span id="dirBCount">—</span></div><div class="delta" data-live-delta="tierB">Latest shared Power BI</div></div><div class="card click" data-drill="atRisk"><div class="label">My Accounts At Risk</div><div class="big" id="kpiAtRisk">—</div><div class="delta down">A, B, Channel and Builder</div></div><div class="card click" data-drill="feedback"><div class="label">Agent Voice</div><div class="big" id="feedbackCount">—</div><div class="delta" id="repeatMini">Loading saved feedback…</div></div></div>
 <details class="card" id="directorCore2027" style="margin-top:18px">
 <summary><strong>2027 CORE operating plan and Q1 huddle</strong></summary>
@@ -560,12 +577,12 @@ body{background:var(--bg)}.app{grid-template-columns:224px minmax(0,1fr)}.side{b
 <div id="amandaCoachNow" class="minirow" data-amanda="coachNow" style="margin-top:8px"><b>Coach Now</b><span>Waiting for today’s activity…</span></div>
 </div></div>
 <div class="section"><h3>Cadence / Execution</h3><div class="statusGrid">
-<div class="statusCard" data-amanda="cold" id="amandaCard-cold"><div class="label">Cold Calls</div><div class="big">Data connection needed</div><div class="goal">Weekly goal: 235</div><div class="status">Track: calls actually logged</div></div>
-<div class="statusCard" data-amanda="warm" id="amandaCard-warm"><div class="label">Warm Calls</div><div class="big">Data connection needed</div><div class="goal">Weekly goal: 60</div><div class="status">Track: calls actually logged</div></div>
-<div class="statusCard" data-amanda="connections" id="amandaCard-connections"><div class="label">Agent Connections</div><div class="big">Data connection needed</div><div class="goal">Weekly goal: 35 live connections</div><div class="status">Phone conversation or genuine two-way text</div></div>
-<div class="statusCard" data-amanda="ctouches" id="amandaCard-ctouches"><div class="label">C-Agent Touches</div><div class="big">Data connection needed</div><div class="goal">Weekly goal: 40</div><div class="status">Track completed relationship touches</div></div>
-<div class="statusCard" data-amanda="booked" id="amandaCard-booked"><div class="label">Meetings Booked</div><div class="big">Data connection needed</div><div class="goal">Weekly target: 8–10</div><div class="status">Booked is separate from held</div></div>
-<div class="statusCard" data-amanda="held" id="amandaCard-held"><div class="label">Meetings Held</div><div class="big">Data connection needed</div><div class="goal">Weekly target: 3</div><div class="status">Completed meetings only</div></div>
+<div class="statusCard" data-amanda="cold" id="amandaCard-cold"><div class="label">Cold Calls</div><div class="big">Data connection needed</div><div class="goal">Standard 5-day week: 125 (25/day)</div><div class="status">Track: calls actually logged</div></div>
+<div class="statusCard" data-amanda="warm" id="amandaCard-warm"><div class="label">Warm Calls</div><div class="big">Data connection needed</div><div class="goal">Activity only</div><div class="status">Track: calls actually logged</div></div>
+<div class="statusCard" data-amanda="connections" id="amandaCard-connections"><div class="label">Agent Connections</div><div class="big">Data connection needed</div><div class="goal">RM: 8–10 live conversations/day</div><div class="status">Phone conversation or genuine two-way text</div></div>
+<div class="statusCard" data-amanda="ctouches" id="amandaCard-ctouches"><div class="label">C-Agent Touches</div><div class="big">Data connection needed</div><div class="goal">Activity only</div><div class="status">Track completed relationship touches</div></div>
+<div class="statusCard" data-amanda="booked" id="amandaCard-booked"><div class="label">Meetings Booked</div><div class="big">Data connection needed</div><div class="goal">Separate from held</div><div class="status">Booked is separate from held</div></div>
+<div class="statusCard" data-amanda="held" id="amandaCard-held"><div class="label">Meetings Held</div><div class="big">Data connection needed</div><div class="goal">RM: 1 new meeting + 1 Break Bread/day</div><div class="status">Completed meetings only</div></div>
 <div class="statusCard" data-amanda="followups" id="amandaCard-followups"><div class="label">Follow-Ups</div><div class="big">Data connection needed</div><div class="goal">Completed vs overdue</div><div class="status">No silent overdue work</div></div>
 <div class="statusCard" data-amanda="campaigns" id="amandaCard-campaigns"><div class="label">New Realtor Campaigns</div><div class="big">Data connection needed</div><div class="goal">Weeks 1–4</div><div class="status">On track vs overdue</div></div>
 </div></div>
@@ -1942,7 +1959,7 @@ async function loadDirectorUnifiedDashboard(){
  clearDirectorPartialWarning();
  const since=new Date();since.setDate(since.getDate()-90);
  const today=dLocalDate(new Date());
- const monthStart=dLocalDate(new Date(new Date().getFullYear(),new Date().getMonth(),1));
+ const monthStart=today.slice(0,7)+'-01';
  const [profiles,recentActivities,leadOutcomeActivities,leadTypeActivities,leadReferralActivities,dueActivities,logs,assignments,ownershipConfirmations,monthLeads]=await Promise.all([
    loadDirectorProfiles(),
    dSb('amanda_activities?select=*&act_date=gte.'+dLocalDate(since)+'&order=created_at.desc&limit=5000'),
@@ -1953,7 +1970,7 @@ async function loadDirectorUnifiedDashboard(){
    dSb('powerbi_import_log?select=imported_at,source_app,rows_processed,errors&source_app=like.core-team-tracker%25&order=imported_at.desc&limit=1').catch(error=>{reportDirectorPartialError(error);return []}),
    dSb('agent_assignments?select=agent_name,rm,lp,level,updated_at&limit=5000'),
    dSb('amanda_activities?act_type=eq.Relationship%20Ownership%20Confirmation&select=agent_name,act_type,outcome,act_date,created_at&order=created_at.desc&limit=5000').catch(error=>{reportDirectorPartialError(error);return []}),
-   dSb('velocify_leads?date_added=gte.'+monthStart+'&select=referral_partner_name,date_added&limit=10000').catch(error=>{reportDirectorPartialError(error);return []})
+   dSb('velocify_leads?date_added=gte.'+monthStart+'&date_added=lte.'+today+'&select=lead_key,lead_source,referral_partner_name,date_added&limit=10000').catch(error=>{reportDirectorPartialError(error);return null})
  ]);
  const activityMap=new Map();
  (recentActivities||[]).concat(dueActivities||[]).forEach(activity=>{
@@ -2009,11 +2026,18 @@ function directorEasternTimestamp(value){
  const d=new Date(raw);return Number.isNaN(d.getTime())?'Unknown update time':d.toLocaleString('en-US',{timeZone:'America/New_York',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+' ET';
 }
 function directorMonthlyLeads(shared,now){
- const synced=Array.isArray(shared.monthLeads)?shared.monthLeads.length:0;
- return Math.max(synced,now.getFullYear()===2026&&now.getMonth()===9?91:0);
+ if(!Array.isArray(shared.monthLeads))return null;
+ const today=dLocalDate(now),monthStart=today.slice(0,7)+'-01',seen=new Set();
+ return shared.monthLeads.filter(row=>{
+  const date=String(row.date_added||'').slice(0,10),key=row.lead_key;
+  if(!date||date<monthStart||date>today||(key&&seen.has(key)))return false;
+  if(key)seen.add(key);
+  return String(row.lead_source||'').trim().toLowerCase()==='realtor referral';
+ }).length;
 }
 function directorMilestone(at){
- const d=at instanceof Date?at:new Date(at||Date.now()),ymd=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+ const d=at instanceof Date?at:new Date(at||Date.now()),ymd=dLocalDate(d);
+ const plan=CoreOperatingPlan.portfolioTarget(ymd);if(plan)return plan;
  if(ymd<='2026-09-30')return{label:'9/30 Target',Channel:2,A:14,B:21};
  if(ymd<='2026-10-31')return{label:'10/31 Target',Channel:2,A:16,B:24};
  if(ymd<='2026-11-30')return{label:'11/30 Target',Channel:3,A:18,B:27};
@@ -2032,7 +2056,7 @@ function directorPeriodActivity(shared,workRows,now,previous){
  const connections=count(a=>/talk-to|connection/i.test(String(a.act_type||''))||/connected|meaningful conversation|reached|meeting scheduled/i.test(String(a.outcome||'')));
  const meetingsBooked=count(a=>/meeting scheduled|booked/i.test(String(a.outcome||'')));
  const meetingsHeld=count(a=>/meeting|break bread/i.test(String(a.act_type||''))&&!/scheduled|booked|cancel|no.show/i.test(String(a.outcome||'')));
- const leads=(Array.isArray(shared.monthLeads)?shared.monthLeads:[]).filter(row=>inRange(row&&row.date_added)).length;
+ const leads=directorMonthlyLeads({...shared,monthLeads:Array.isArray(shared.monthLeads)?shared.monthLeads.filter(row=>inRange(row&&row.date_added)):null},now);
  const work=(Array.isArray(workRows)?workRows:[]).filter(row=>inRange(row&&(row.createdAt||row.date)));
  return{from:intendedFrom,coveredFrom:from,to:dateKey,complete,sourceWindowDays:90,agentReferredLeads:leads,calls,connections,meetingsBooked,meetingsHeld,directorActions:work.length,relationshipsProtected:work.filter(x=>x.outcome==='Relationship Protected').length,relationshipsAdvanced:work.filter(x=>x.outcome==='Relationship Advanced').length,leadershipRouted:work.filter(x=>x.outcome==='Routed to Leadership').length};
 }
@@ -2044,7 +2068,8 @@ function buildDirectorScoreSnapshot(dashboard,capturedAt,notes,period,previous,w
  if(!verified||!verified.stamp||!verified.counts)throw new Error('Live verified partner snapshot is unavailable. Sync the dashboard before saving.');
  const counts={Channel:Number(verified.counts.Channel)||0,A:Number(verified.counts.A)||0,B:Number(verified.counts.B)||0,C:Number(verified.counts.C)||0,total:Number(verified.counts.total)||0};
  const target=directorMilestone(now),monthLeads=directorMonthlyLeads(shared,now);
- const daysElapsed=Math.max(1,now.getDate()),daysInMonth=new Date(now.getFullYear(),now.getMonth()+1,0).getDate();
+ if(monthLeads===null)throw new Error('Realtor lead data unavailable. Sync before saving.');
+ const date=dLocalDate(now),daysElapsed=Number(date.slice(8)),daysInMonth=new Date(Date.UTC(Number(date.slice(0,4)),Number(date.slice(5,7)),0)).getUTCDate();
  const projectedRatio=counts.total?(monthLeads/daysElapsed*daysInMonth)/counts.total:0;
  const channelPoints=Math.min(1,counts.Channel/target.Channel)*15,aPoints=Math.min(1,counts.A/target.A)*15,bPoints=Math.min(1,counts.B/target.B)*20;
  const leadPoints=Math.min(100,projectedRatio/1.15*100)*.30,activePoints=Math.min(100,counts.total/200*100)*.20;
@@ -2079,7 +2104,7 @@ function directorSuggestedReportNotes(current,previous,opportunities=[]){
  wins.push(current.monthLeads+' referred leads are recorded month-to-date.');
  if(a.meetingsHeld>0)wins.push(a.meetingsHeld+' meetings were logged as held in the report period'+(a.meetingsBooked>0?', with '+a.meetingsBooked+' meeting bookings logged':'')+'. This shows relationship activity; the records do not establish how many referrals or closings those meetings produced.');
  if(a.relationshipsAdvanced>0||a.relationshipsProtected>0)wins.push('Director work includes '+(a.relationshipsAdvanced||0)+' actions marked Relationship Advanced and '+(a.relationshipsProtected||0)+' marked Relationship Protected. These are logged outcomes, not a count of unique agents.');
- if(current.score<100)risks.push((100-current.score).toFixed(1)+' points to the 100% scorecard goal'+(current.score<85?'; '+(85-current.score).toFixed(1)+' points below the 85% minimum':'')+'.');
+ if(current.score<100)risks.push((100-current.score).toFixed(1)+' points to the 100% scorecard goal'+(current.score<80?'; '+(80-current.score).toFixed(1)+' points below the 80% minimum':'')+'.');
  const gaps=['B','A','Channel'].filter(k=>c[k]<t[k]).map(k=>(t[k]-c[k])+' '+k);
  if(gaps.length)risks.push('Tier gaps: '+gaps.join(', ')+'. Additional meetings alone will not close these gaps; partner production must move enough agents into the needed tiers.');
  const metricLabels={active:'Active-agent base',agentToLead:'Agent-to-lead ratio',b:'B partners',a:'A partners',channel:'Channel partners'};
@@ -2101,7 +2126,7 @@ function directorSuggestedReportNotes(current,previous,opportunities=[]){
  if(p.atRisk>0)sustain.push('Nyny: review the '+p.atRisk+' at-risk accounts, confirm the specific concern, and assign a next action and due date. Keep A, B, Channel and builder relationships on their agreed contact cadence.');
  sustain.push('Amanda: keep weekly Realtor calls, cold outreach, buddy introductions and scheduled follow-ups moving. After each new-agent meeting, confirm whether the agent belongs in the four-week campaign and schedule the next touch.');
  sustain.push('At the next check-in, compare referred leads, active-agent and tier counts, meetings held and unresolved risks. Check whether outreach led to meetings and referrals before treating activity volume as a win. Repeat what produces results and adjust stalled follow-ups.');
- sustain.push('Aim for 100% on the scorecard; 85% is only the minimum.'); const asks=a.leadershipRouted>0?a.leadershipRouted+' director actions were routed to leadership in this period. Review those records, identify the unresolved decision and add the owner and needed-by date before asking Daniel for support.':'No leadership request is established by the logged director work. Suggested discussion only: confirm priorities and ask for a targeted introduction or escalation support if a specific account is blocked; do not present this as an existing commitment.';
+ sustain.push('Aim for 100% on the scorecard; 80% is the minimum.'); const asks=a.leadershipRouted>0?a.leadershipRouted+' director actions were routed to leadership in this period. Review those records, identify the unresolved decision and add the owner and needed-by date before asking Daniel for support.':'No leadership request is established by the logged director work. Suggested discussion only: confirm priorities and ask for a targeted introduction or escalation support if a specific account is blocked; do not present this as an existing commitment.';
  return{wins:wins.join('\n\n'),risks:risks.join('\n\n'),asks,next:'HOW WE WIN — proposed actions\n'+next.map(x=>'• '+x).join('\n\n')+'\n\nHOW WE KEEP WINNING — repeatable follow-through\n'+sustain.map(x=>'• '+x).join('\n\n')};
 }
 
@@ -2118,7 +2143,7 @@ function buildDanielDirectorBrief(current,previous){
  const compact=(value,limit)=>String(value||'').replace(/HOW WE WIN\s*[—-]\s*proposed actions/ig,'').replace(/HOW WE KEEP WINNING\s*[—-]\s*repeatable follow-through/ig,'').replace(/[•]/g,'').split(/\n\s*\n|\n/).map(x=>x.trim()).filter(Boolean).slice(0,limit).join(' ');
  const lines=[
   'DIRECTOR CHECKPOINT | '+date+' | '+current.period,
-  'WEIGHTED SCORE: '+score.toFixed(1)+'/100'+scoreChange+'. '+Math.max(0,85-score).toFixed(1)+' pts to 85% minimum; '+Math.max(0,100-score).toFixed(1)+' pts to 100% goal.',
+  'WEIGHTED SCORE: '+score.toFixed(1)+'/100'+scoreChange+'. '+Math.max(0,80-score).toFixed(1)+' pts to 80% minimum; '+Math.max(0,100-score).toFixed(1)+' pts to 100% goal.',
   'PARTNER MIX (50% of score): '+tierLine+'. Channel is included in A, not counted as an additional active agent.',
   'ACTIVE BASE (20%): '+n(c.total)+'/200 ('+shortfall+' remaining)'+(previous?'; '+sign(n(c.total)-n(previous.counts&&previous.counts.total))+' net vs last checkpoint':'')+'.',
   'LEAD PRODUCTION (30%): '+n(current.monthLeads)+' MTD; '+leadMinimumGap+' to the 100-lead minimum; '+fullLeadGap+' to '+fullLeadGoal+' for full lead-ratio points at the current base. '+(current.daysElapsed<current.daysInMonth?'Lead scoring projects month-end pace.':'Lead scoring reflects month-end pace.'),
@@ -2183,27 +2208,14 @@ function bindDirectorScoreTrendEvents(){
 
 function renderDirectorWeightedScore(dashboard){
  const host=$('directorWeightedScore');if(!host)return;
- const shared=dashboard&&dashboard.shared||{},snapshot=dirLatestPbSnapshot(shared.profiles||[],shared.receipt),counts=snapshot.counts||{Channel:0,A:0,B:0,C:0,total:0},target=directorMilestone(new Date());
- const now=new Date(),monthLeads=directorMonthlyLeads(shared,now),days=Math.max(1,now.getDate()),daysInMonth=new Date(now.getFullYear(),now.getMonth()+1,0).getDate();
- const projectedRatio=counts.total?((monthLeads/days*daysInMonth)/counts.total):0;
- const tierPts={Channel:Math.min(1,counts.Channel/target.Channel)*15,A:Math.min(1,counts.A/target.A)*15,B:Math.min(1,counts.B/target.B)*20};
- const ratioPts=Math.min(100,projectedRatio/1.15*100)*.30,activePts=Math.min(100,counts.total/200*100)*.20;
- const total=Math.round((tierPts.Channel+tierPts.A+tierPts.B+ratioPts+activePts)*10)/10;
- const metrics=[
-  {name:'Channel · 15%',actual:counts.Channel,goal:target.Channel,pts:tierPts.Channel,weight:15},
-  {name:'A · 15%',actual:counts.A,goal:target.A,pts:tierPts.A,weight:15},
-  {name:'B · 20%',actual:counts.B,goal:target.B,pts:tierPts.B,weight:20},
-  {name:'Agent-to-Lead · 30%',actual:projectedRatio.toFixed(2),goal:'1.15',pts:ratioPts,weight:30},
-  {name:'Overall Active Base · 20%',actual:counts.total,goal:200,pts:activePts,weight:20}
- ];
- const tierOnPace=counts.Channel>=target.Channel&&counts.A>=target.A&&counts.B>=target.B;
- const gaps=[['Channel',target.Channel-counts.Channel],['A',target.A-counts.A],['B',target.B-counts.B]].filter(x=>x[1]>0).map(x=>x[1]+' '+x[0]);
- const status=tierOnPace?'At or ahead of this month’s tier targets':gaps.join(' · ')+' behind this month’s tier targets';
- const roadmap=[{label:'Current baseline',Channel:1,A:12,B:18},{label:'9/30 Target',Channel:2,A:14,B:21},{label:'10/31 Target',Channel:2,A:16,B:24},{label:'11/30 Target',Channel:3,A:18,B:27},{label:'12/31 Goal',Channel:4,A:20,B:30}];
- host.innerHTML='<div class="directorScoreHead"><div><div class="label">2026 WEIGHTED PORTFOLIO SCORECARD · '+target.label+'</div><h2>Progress toward year-end</h2><div class="meta">Primary mix goal: grow Channel / A / B net counts (50% of the score). The active-agent base comes directly from the latest LP upload: source A + B + C, with Channel included rather than added again. Contact restrictions do not reduce that total. A and B counts also follow the LP import. Channel means 10+ closings and remains included in A. Your assigned account book is separate.</div></div><div class="directorScoreTotal">'+total.toFixed(1)+' / 100<small>weighted score · live counts</small></div></div>'
-  +'<div class="directorScoreGrid">'+metrics.map(m=>'<div class="directorScoreMetric"><div class="directorScoreMetricTop"><span>'+m.name+'</span><b>'+Number(m.pts).toFixed(1)+' / '+m.weight+'</b></div><small>'+m.actual+' / '+m.goal+(m.name==='Agent-to-Lead · 30%'?' projected ratio':' partners')+'</small><div class="directorScoreTrack"><i style="width:'+Math.min(100,Math.max(0,m.pts/m.weight*100))+'%"></i></div></div>').join('')+'</div>'
-  +'<div class="directorScoreFoot"><span class="directorScoreStatus '+(tierOnPace?'':'behind')+'">'+status+'</span><span>Source: LP Power BI levels · Channel 10+ closings, included in A</span></div>'
-  +'<div class="directorScoreRoadmap">'+roadmap.map(m=>'<span class="'+(m.label===target.label?'current':'')+'">'+m.label+': '+m.Channel+' Ch · '+m.A+' A · '+m.B+' B</span>').join('')+'</div>';
+ let snapshot;try{snapshot=buildDirectorScoreSnapshot(dashboard,new Date(),{},'Live',null,saved(WORK_KEY))}catch(e){
+  host.innerHTML='<h2>Weighted portfolio scorecard</h2><p class="meta">'+esc(e.message)+'</p>';return;
+ }
+ const {target,score,metrics,counts}=snapshot;
+ const labels={channel:'Channel',a:'A (includes Channel)',b:'B',agentToLead:'Realtor lead pace',active:'Power BI roster'};
+ host.innerHTML='<div class="directorScoreHead"><div><h2>Weighted portfolio scorecard</h2><p class="meta">'+esc(target.label)+' · Minimum 80% · Goal 100%. Power BI reported grades and roster; Realtor leads only. Operational 90-day activity is below.</p></div><div class="directorScoreTotal">'+score.toFixed(1)+' / 100</div></div>'+
+ '<div class="directorScoreGrid">'+Object.entries(metrics).map(([key,m])=>'<div class="directorScoreMetric"><div class="directorScoreMetricTop"><span>'+labels[key]+'</span><b>'+m.points+' / '+m.weight+'</b></div><small>'+(key==='agentToLead'?m.actual.toFixed(2):m.actual)+' / '+m.goal+'</small><div class="directorScoreTrack"><i style="width:'+Math.min(100,Math.max(0,m.points/m.weight*100))+'%"></i></div></div>').join('')+'</div>'+
+ '<p class="meta">Monthly Realtor leads: '+snapshot.monthLeads+' / 100 minimum · Projected leads per imported active agent: '+snapshot.projectedRatio.toFixed(2)+' / 1.15. Channel is not added to A.</p>';
 }
 function completeDirectorMeeting(id){
  const rows=saved(MEETING_KEY),meeting=rows.find(row=>String(row.id)===String(id));
@@ -2211,46 +2223,12 @@ function completeDirectorMeeting(id){
  meeting.status='Completed';meeting.completedAt=new Date().toISOString();put(MEETING_KEY,rows);renderDirectorMeetingBoard();toastMsg('Meeting marked held');
 }
 function renderCorePortfolioProgress(host, profiles, asOf) {
-  const cutoff = new Date(asOf + 'T00:00:00Z');
-  cutoff.setUTCDate(cutoff.getUTCDate() - 89);
-  const firstDay = cutoff.toISOString().slice(0, 10);
-  const partners = new Map();
-  for (const row of profiles) {
-    const key = String(row.agent_name || '').normalize('NFKC').trim().toLowerCase().replace(/\s+/g, ' ');
-    const type = String(row.relationship_type || '').trim().toLowerCase();
-    if (!key || key.startsWith('__') || row.display_name === '__HIDDEN__' ||
-        row.do_not_contact === true || String(row.relationship_status || '').toLowerCase() === 'inactive' ||
-        ['strategic_partner', 'builder', 'builder_rep'].includes(type)) continue;
-    const current = partners.get(key) || {active: false, closes: null, stamp: ''};
-    const active = [row.latest_lead_date, row.latest_close_date].some(value => {
-      const date = String(value || '').slice(0, 10);
-      return date >= firstDay && date <= asOf;
-    });
-    const count = row.closes_past_year ?? row.closed_past_year;
-    const stamp = String(row.powerbi_last_seen_at || row.updated_at || '');
-    if (count != null && count !== '' && Number.isFinite(Number(count)) &&
-        (current.closes === null || stamp > current.stamp)) {
-      current.closes = Number(count);
-      current.stamp = stamp;
-    }
-    current.hasDates ||= Boolean(row.latest_lead_date || row.latest_close_date);
-    current.active ||= active;
-    partners.set(key, current);
-  }
-  const rows = [...partners.values()];
-  const count = predicate => rows.filter(predicate).length;
-  const metrics = [
-    ['90-day active', count(row => row.active), 'verify activity', 200],
-    ['A-level including Channel', count(row => row.closes >= 4), 21, 25],
-    ['Channel within A-level', count(row => row.closes >= 10), 2, 5],
-    ['B', count(row => row.closes >= 2 && row.closes < 4), 24, 35],
-    ['A-level plus B', count(row => row.closes >= 2), 45, 60]
-  ];
-  const hasCloses = rows.some(row => row.closes !== null);
-  const hasDates = rows.some(row => row.hasDates);
-  host.textContent = 'Profile records checked ' + asOf + ' · ' + metrics.map(([label, actual, q1, annual], index) =>
-    label + ': ' + ((index === 0 ? hasDates : hasCloses) ? actual : 'unavailable') +
-    ' (Q1 ' + q1 + ', year end ' + annual + ')').join(' · ');
+ if(!host)return;
+ const result=CoreOperatingPlan.portfolio(profiles,asOf,DirectorActivity.normalizeAgent);
+ if(!result){host.textContent='Dated Realtor portfolio unavailable.';return;}
+ const {q1,yearEnd}=CoreOperatingPlan.PLAN;
+ const metrics=[['90-day active',result.active,'—',yearEnd.active],['A (includes Channel)',result.A,q1.A,yearEnd.A],['Channel within A',result.Channel,q1.Channel,yearEnd.Channel],['B',result.B,q1.B,yearEnd.B],['A + B',result.AplusB,q1.A+q1.B,yearEnd.A+yearEnd.B]];
+ host.innerHTML='<div class="planTiles">'+metrics.map(([label,value,q,y])=>'<div><span>'+label+'</span><strong>'+(value??'—')+'</strong><small>Q1 '+q+' · YE '+y+'</small></div>').join('')+'</div><small>As of '+esc(asOf)+' · Operational profiles (not the Power BI report roster). '+result.missingDates+' missing dated activity; '+result.missingCloses+' missing rolling-year fundings. Verify incomplete records before reporting.</small>';
 }
 function renderDirectorUnifiedDashboard(dashboard){
  renderCorePortfolioProgress($('core2027Portfolio'), dashboard.shared.profiles || [], dLocalDate(new Date()));
@@ -2276,7 +2254,7 @@ function renderDirectorLoadError(error){
  const homeStatus=$('directorHomeSnapshot');if(homeStatus)homeStatus.innerHTML='<div class="focusLoading">Live portfolio data could not refresh. Select Sync Now to retry.</div>';
  const status=$('dirPowerBiStatus');if(status)status.textContent='Live data unavailable · '+message+' · Select Sync Now to retry.';
  const host=$('directorWeightedScore');
- if(host)host.innerHTML='<div class="directorScoreHead"><div><div class="label">2026 WEIGHTED PORTFOLIO SCORECARD</div><h2>Live counts unavailable</h2><div class="meta">This preview could not reach the shared RM data source, so it is not showing sample counts as if they were real. Open the tracker where the shared data connection is available, or select Sync Now to retry.</div></div><div class="directorScoreTotal">— / 100<small>waiting for live data</small></div></div>';
+ if(host)host.innerHTML='<div class="directorScoreHead"><div><div class="label">WEIGHTED PORTFOLIO SCORECARD</div><h2>Live counts unavailable</h2><div class="meta">This preview could not reach the shared RM data source, so it is not showing sample counts as if they were real. Open the tracker where the shared data connection is available, or select Sync Now to retry.</div></div><div class="directorScoreTotal">— / 100<small>waiting for live data</small></div></div>';
  const queue=$('directorActionQueue');if(queue)queue.innerHTML='<div class="queueEmpty">Live agent data did not load. Select Sync Now to retry.</div>';
 }
 function rebuildDirectorDashboardFromCurrent(){
@@ -2372,7 +2350,7 @@ async function loadAmandaTodayCoach(){
    const funnel=$('amandaTodayFunnel');if(funnel)funnel.querySelector('span').textContent=
       calls.length+' calls → '+connections.length+' connected → '+booked.length+' booked → '+held.length+' held';
    let coach='Execution looks active today. Review outcomes and next steps.';
-   if(calls.length<10)coach='Start with effort: call activity is still light today.';
+   if(all.filter(a=>a.act_type==='Cold Calls').length<25)coach='Protect the 60-minute prospecting block: daily minimum is 25 cold calls (adjust for PTO).';
    else if(connections.length===0)coach='Effort is happening, but contact is the weak point today.';
    else if(booked.length===0)coach='Amanda is connecting. Coach the meeting ask / next-step conversion today.';
    else if(dueAmanda.length>0)coach='Execution is moving. Clear '+dueAmanda.length+' due/overdue follow-up'+(dueAmanda.length===1?'':'s')+' before day end.';
@@ -2428,16 +2406,16 @@ async function loadAmandaExecutionLive(k){
     const needed=Math.max(0,week),done=after.length,over=done<needed&&age>=1;
     const row=[m.agent_name,'Week '+week,done+' of '+needed+' expected touches',over?'Follow-up cadence needs attention':'On cadence'];campaignRows.push(row);if(over)campaignOverdue.push(row);
   });
-  const gc=dGoal(235,k),gw=dGoal(60,k),gcon=dGoal(35,k),gct=dGoal(40,k),gb=dGoal(9,k),gh=dGoal(3,k);
+  const gc=dGoal(125,k);
   dPaintCard('cold',k==='week'?cold.length+' / '+gc:String(cold.length),'Weekly goal: '+gc,(k==='week'?dPace(cold.length,gc)+' · ':'')+'calls actually logged '+b.label.toLowerCase());
-  dPaintCard('warm',k==='week'?warm.length+' / '+gw:String(warm.length),'Weekly goal: '+gw,(k==='week'?dPace(warm.length,gw)+' · ':'')+'non-cold relationship call attempts '+b.label.toLowerCase());
-  dPaintCard('connections',k==='week'?connections.length+' / '+gcon:String(connections.length),'Weekly goal: '+gcon,(k==='week'?dPace(connections.length,gcon)+' · ':'')+'phone conversations + genuine two-way texts/meetings');
-  dPaintCard('ctouches',k==='week'?cTouches.length+' / '+gct:String(cTouches.length),'Weekly goal: '+gct,(k==='week'?dPace(cTouches.length,gct)+' · ':'')+'connected touches with current C-tier agents');
-  dPaintCard('booked',k==='week'?booked.length+' / '+gb:String(booked.length),'Weekly target: 8–10',(k==='week'?dPace(booked.length,gb)+' · ':'')+'booked is separate from held');
-  dPaintCard('held',k==='week'?held.length+' / '+gh:String(held.length),'Weekly target: '+gh,(k==='week'?dPace(held.length,gh)+' · ':'')+'completed meetings '+b.label.toLowerCase());
+  dPaintCard('warm',String(warm.length),'Effort only','Non-cold call attempts');
+  dPaintCard('connections',String(connections.length),'Activity only','Phone, text and meeting connections; live-call goal is 8–10/day in RM');
+  dPaintCard('ctouches',String(cTouches.length),'Activity only','Connected touches with current C-tier agents');
+  dPaintCard('booked',String(booked.length),'Separate from held','Booked meetings do not count as held');
+  dPaintCard('held',String(held.length),'RM: 1 new + 1 Break Bread/day','All completed meeting types; check RM for goal-specific counts');
   dPaintCard('followups',followDone.length+' done · '+overdueAmanda.length+' overdue',b.label,'Click to see exact due agents');
   dPaintCard('campaigns',active.length+' active · '+campaignOverdue.length+' need attention','Weeks 1–4','Newest New Realtor Meeting per agent');
-  const workdays=Math.max(1,Math.min(5,new Date().getDay()===0?5:new Date().getDay()));const weeklyExpected=Math.round(235*(workdays/5)),paceGap=Math.max(0,weeklyExpected-(k==='week'?cold.length:0));
+  const workdays=Math.max(1,Math.min(5,new Date().getDay()===0?5:new Date().getDay()));const weeklyExpected=Math.round(125*(workdays/5)),paceGap=Math.max(0,weeklyExpected-(k==='week'?cold.length:0));
   dPaintNeed('pace','Calls / touches behind pace',k==='week'?(paceGap?paceGap+' cold calls behind expected pace for this point in the week.':'Cold-call pace is on track for this point in the week.'):'Open the Cold Calls tile for the selected-period total.',k==='week'?(paceGap?paceGap+' behind':'On track'):'View');
   dPaintNeed('due','Follow-ups due or overdue',overdueAmanda.length?overdueAmanda.slice(0,3).map(x=>x.agent_name).join(', ')+(overdueAmanda.length>3?' +'+(overdueAmanda.length-3):''):'No overdue Amanda follow-ups found.',overdueAmanda.length+' overdue');
   dPaintNeed('campaignDue','Campaign touches due',campaignOverdue.length?campaignOverdue.slice(0,3).map(x=>x[0]+' W'+String(x[1]).replace(/\D/g,'')).join(', '):'Active campaigns are on cadence.',campaignOverdue.length+' need attention');
@@ -2475,12 +2453,12 @@ const AMANDA_DETAILS={
  todayHeld:{title:'Meetings Held Today',goal:'Same-day completed meetings',meaning:'Meetings Amanda actually attended today.',inspect:'Review exact meeting, outcome, notes and next step.',coach:'Use the meeting outcome to coach follow-through while the conversation is fresh.'},
  todayDue:{title:'Follow-Ups Due Today',goal:'No silent overdue work',meaning:'Amanda follow-ups due or overdue as of today.',inspect:'Start with the oldest due relationship work and exact next step.',coach:'Clear urgent relationship follow-up before avoidable backlog grows.'},
  coachNow:{title:'Coach Now',goal:'First weak point today',meaning:'A same-day manager read of effort → contact → booking → show.',inspect:'Use today’s exact activity before deciding what Amanda needs from you.',coach:'Coach the first weak point you can actually see in today’s funnel.'},
- cold:{title:'Cold Calls',goal:'Weekly goal: 235',meaning:'Every cold call attempt counts as effort, even when it reaches voicemail.',inspect:'Review total calls logged, voicemails/no answers, phone connections and follow-up texts.',coach:'If volume is behind pace, the first coaching question is execution: were the calls made and logged?'},
- warm:{title:'Warm Calls',goal:'Weekly goal: 60',meaning:'Warm relationship calls should be logged separately from cold prospecting.',inspect:'Review who was called, whether Amanda connected, outcome and next step.',coach:'Look for consistency and whether warm calls are creating useful relationship movement.'},
- connections:{title:'Agent Connections',goal:'Weekly goal: 35',meaning:'A real back-and-forth with the agent. Phone conversations count. Genuine two-way text conversations count. Voicemail or an unanswered text does not.',inspect:'Review connected agents and contact method. For call contact rate, use phone connections ÷ total calls.',coach:'If call volume is strong but connections are weak, coach targeting, timing, persistence and the opening.'},
- ctouches:{title:'C-Agent Touches',goal:'Weekly goal: 40',meaning:'Completed relationship touches with C agents.',inspect:'Review which C agents were touched, last touch, outcome and next cadence date.',coach:'If the same easy contacts are being repeated while others age, coach portfolio coverage.'},
- booked:{title:'Meetings Booked',goal:'Weekly target: 8–10',meaning:'Meetings successfully scheduled. Booked is not the same as held.',inspect:'Review agent, meeting date, source, and whether it came from cold/warm outreach.',coach:'If connections are healthy but bookings are low, coach the meeting ask and value proposition.'},
- held:{title:'Meetings Held',goal:'Weekly target: 3',meaning:'Completed meetings only.',inspect:'Review agent, meeting type, notes, outcome and next step.',coach:'If booked meetings are not being held, diagnose show rate, confirmation process and scheduling quality.'},
+ cold:{title:'Cold Calls',goal:'Standard 5-day week: 125 (25/day)',meaning:'Every cold call attempt counts as effort, even when it reaches voicemail.',inspect:'Review total calls logged, voicemails/no answers, phone connections and follow-up texts.',coach:'If volume is behind pace, the first coaching question is execution: were the calls made and logged?'},
+ warm:{title:'Warm Calls',goal:'Activity only',meaning:'Warm relationship calls should be logged separately from cold prospecting.',inspect:'Review who was called, whether Amanda connected, outcome and next step.',coach:'Look for consistency and whether warm calls are creating useful relationship movement.'},
+ connections:{title:'Agent Connections',goal:'Activity only · live conversations tracked in RM',meaning:'A real back-and-forth with the agent. Phone conversations count. Genuine two-way text conversations count. Voicemail or an unanswered text does not.',inspect:'Review connected agents and contact method. For call contact rate, use phone connections ÷ total calls.',coach:'If call volume is strong but connections are weak, coach targeting, timing, persistence and the opening.'},
+ ctouches:{title:'C-Agent Touches',goal:'Activity only',meaning:'Completed relationship touches with C agents.',inspect:'Review which C agents were touched, last touch, outcome and next cadence date.',coach:'If the same easy contacts are being repeated while others age, coach portfolio coverage.'},
+ booked:{title:'Meetings Booked',goal:'Separate from held',meaning:'Meetings successfully scheduled. Booked is not the same as held.',inspect:'Review agent, meeting date, source, and whether it came from cold/warm outreach.',coach:'If connections are healthy but bookings are low, coach the meeting ask and value proposition.'},
+ held:{title:'Meetings Held',goal:'RM: 1 new meeting + 1 Break Bread/day',meaning:'Completed meetings only.',inspect:'Review agent, meeting type, notes, outcome and next step.',coach:'If booked meetings are not being held, diagnose show rate, confirmation process and scheduling quality.'},
  followups:{title:'Follow-Ups',goal:'Completed vs overdue',meaning:'Follow-up work should be completed and logged so nothing silently ages.',inspect:'Review due, overdue and completed follow-ups by agent and due date.',coach:'Coach oldest overdue work first and make the next action specific.'},
  campaigns:{title:'New Realtor Campaigns',goal:'Weeks 1–4',meaning:'Each New Realtor Meeting launches a four-week conversion cadence.',inspect:'Review each active campaign, current week, completed touch, overdue step and missing notes/contact info.',coach:'Incomplete intake should be visible, but it should not hide the campaign or become a reason not to execute.'},
  pace:{title:'Calls / Touches Behind Pace',goal:'Execution gap',meaning:'This should answer whether Amanda is on pace for the required weekly activity.',inspect:'Compare actual logged activity with the weekly target and remaining workdays.',coach:'Make the gap concrete: what is left, by when, and what must be logged.'},
@@ -2612,12 +2590,20 @@ function mountDirectorHome(){
  const today=$('amandaTodayCoach'),meetings=overview.querySelector('.directorWeekBoard');
  const attention=overview.querySelector('.overviewDetails');$('view-relationships').append(attention);
  const market=overview.querySelector('.marketBrief');if(market)growth.append(market);renderDirectorMarketBrief();
+ // Keep the existing forms, listeners and saved records connected when reorganizing Today.
+ const portfolio=$('core2027Portfolio').closest('.card');score.after(portfolio);
+ const plan=document.createElement('section');plan.id='directorOperatingPlan';plan.className='card section';
+ const p=CoreOperatingPlan.PLAN;
+ plan.innerHTML='<h2>2027 production & relationship goals</h2><div class="planTiles">'+[['Funded loans',p.funded,'420 stretch'],['All-source 1003 starts',p.starts,'Q1 450'],['Unique relationship leads',p.relationshipLeads,'Q1 550'],['Q1 fundings',p.q1.funded,'Q2 120 · Q3 120 · Q4 80']].map(([label,value,detail])=>'<div><span>'+label+'</span><strong>'+value+'</strong><small>'+detail+'</small></div>').join('')+'</div><p class="meta">Dated event goals: 80% referred lead → 1003 · 55% start → pre-approval (60% stretch) · 65% pre-approval → contract (Q1 60%) · 75% contract → funded. 10 named CCRs and 10 named PCRs received monthly, not requests. All-source starts and stage events require verified reporting; Realtor/Builder feed alone cannot confirm them.</p>';
+ portfolio.after(plan);
+ const tools=document.createElement('div');tools.id='directorPlanTools';plan.after(tools);
+ ['directorCore2027','coreTeamSync','directorCoreExecution','directorFundingForecast','directorCompPace'].forEach(id=>{const node=$(id);if(node)tools.append(node);});
  overview.replaceChildren();
  const home=document.createElement('div');home.id='directorFocusHome';
- home.innerHTML=`<div class="focusHeading"><div><div class="eyebrow">YOUR DIRECTOR WORKSPACE</div><h2>Make the next move count.</h2><p id="directorHomeDate"></p></div><button class="btn primary" id="homeLogWork">+ Log my work</button></div>
+ home.innerHTML=`<div class="focusHeading"><div><div class="eyebrow"></div><h2>Today</h2><p id="directorHomeDate"></p></div><button class="btn primary" id="homeLogWork">+ Log my work</button></div>
  <div class="focusSnapshot" id="directorHomeSnapshot"><div class="focusLoading">Syncing your portfolio and scorecard…</div></div>
  <button class="textButton moveUpShortcut" id="homeMoveUps">Loading move-up opportunities…</button><div id="homeSearch"></div>
- <div class="focusColumns"><section id="homeMyWork"></section><section id="homeAmanda"><div class="focusSectionHead"><div><div class="eyebrow">MANAGE & COACH</div><h2>Amanda at a glance</h2></div><button class="textButton" data-view="execution">Full activity →</button></div><div id="homeAmandaToday"></div><div class="card amandaPeriod"><div class="focusSectionHead"><h3 id="homePeriodLabel">Execution priorities</h3><button class="textButton" data-view="execution">Review →</button></div><div id="homeAmandaPeriod">Syncing Amanda’s activity…</div><div class="homeCoachActions"><button class="btn" data-home-coach="Coach">+ Coaching note</button><button class="btn" data-home-coach="Recognize">Recognize a win</button></div><p class="meta">Coaching notes and your meeting plans are saved in this browser.</p></div></section></div>
+ <div class="focusColumns"><section id="homeMyWork"></section><section id="homeAmanda"><div class="focusSectionHead"><div><div class="eyebrow"></div><h2>Amanda at a glance</h2></div><button class="textButton" data-view="execution">Full activity →</button></div><div id="homeAmandaToday"></div><div class="card amandaPeriod"><div class="focusSectionHead"><h3 id="homePeriodLabel">Execution priorities</h3><button class="textButton" data-view="execution">Review →</button></div><div id="homeAmandaPeriod">Syncing Amanda’s activity…</div><div class="homeCoachActions"><button class="btn" data-home-coach="Coach">+ Coaching note</button><button class="btn" data-home-coach="Recognize">Recognize a win</button></div><p class="meta">Coaching notes and your meeting plans are saved in this browser.</p></div></section></div>
  <div id="homeMeetings"></div>`;
  overview.append(home);
  $('homeSearch').append(search);search.classList.add('focusSearch');
@@ -2648,7 +2634,7 @@ function mountDirectorHome(){
  $('homeAllQueue').addEventListener('click',openDirectorFullQueue);
  home.querySelectorAll('[data-home-coach]').forEach(b=>b.addEventListener('click',()=>openCoachPrefill(b.dataset.homeCoach)));
  home.addEventListener('click',e=>{const a=e.target.closest('[data-home-amanda]');if(a)openAmandaDetail(a.dataset.homeAmanda);const t=e.target.closest('[data-home-type]');if(t){$('accountOwnerFilter').value='Nyny';$('accountTypeFilter').value=t.dataset.homeType;renderAccountDirectory();showView('relationships')}});
- $('directorHomeDate').textContent=new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',timeZone:'America/New_York'})+' · 85% is the minimum. Keep building toward 100%.';
+ $('directorHomeDate').textContent=new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',timeZone:'America/New_York'})+' · Weighted scorecard minimum 80%';
 }
 function openDirectorFullQueue(){
  const dashboard=window.__directorDashboard;if(!dashboard){toastMsg('Sync your account data first');return;}
@@ -2666,15 +2652,15 @@ function renderDirectorHome(){
   const d=dashboard.drills||{},shared=dashboard.shared||{},all=dashboard.directory||[];
   let snapshot=null;try{snapshot=buildDirectorScoreSnapshot(dashboard,new Date(),{},'Live',null,saved(WORK_KEY))}catch(_){}
   const accounts=all.filter(x=>x.owner==='Nyny');
-  $('directorHomeSnapshot').innerHTML=`<button class="snapshotScore" data-view="growth"><span class="label">Weighted scorecard</span><strong>${snapshot?snapshot.score.toFixed(1)+'<small>/100</small>':'—'}</strong><span>${snapshot?(snapshot.score<100?(100-snapshot.score).toFixed(1)+' points to the 100% goal':'100% goal achieved'):'Waiting for verified source'}</span><span class="snapshotLink">See gaps & targets →</span></button><div class="snapshotAccounts"><span class="label">LP portfolio · latest import</span><div class="accountChips">${[['tierA','A',dashboard.metrics.powerBi.A],['tierB','B',dashboard.metrics.powerBi.B],['channel','Channel',dashboard.metrics.powerBi.Channel]].map(([key,label,count])=>`<button data-drill="${key}"><strong>${count}</strong>${label}</button>`).join('')}</div><div class="meta">Channel is included in A.</div><button class="textButton" data-drill="active">All ${dashboard.metrics.powerBi.active} active agents →</button><br><button class="textButton" data-view="relationships">My ${accounts.length} assigned relationships, including builders →</button></div><button class="snapshotLeads" data-view="growth"><span class="label">Realtor leads · this month</span><strong>${directorMonthlyLeads(shared,new Date())}</strong><span>${directorMonthlyLeads(shared,new Date())>(shared.monthLeads||[]).length?'Verified total · individual records still syncing':'Synced lead records'}</span></button>`;
+  $('directorHomeSnapshot').innerHTML=`<button class="snapshotScore" data-view="growth"><span class="label">Weighted scorecard</span><strong>${snapshot?snapshot.score.toFixed(1)+'<small>/100</small>':'—'}</strong><span>${snapshot?(snapshot.score<100?(100-snapshot.score).toFixed(1)+' points to the 100% goal':'100% goal achieved'):'Waiting for verified source'}</span><span class="snapshotLink">See gaps & targets →</span></button><div class="snapshotAccounts"><span class="label">LP portfolio · latest import</span><div class="accountChips">${[['tierA','A',dashboard.metrics.powerBi.A],['tierB','B',dashboard.metrics.powerBi.B],['channel','Channel',dashboard.metrics.powerBi.Channel]].map(([key,label,count])=>`<button data-drill="${key}"><strong>${count}</strong>${label}</button>`).join('')}</div><div class="meta">Channel is included in A.</div><button class="textButton" data-drill="active">All ${dashboard.metrics.powerBi.active} active agents →</button><br><button class="textButton" data-view="relationships">My ${accounts.length} assigned relationships, including builders →</button></div><button class="snapshotLeads" data-view="growth"><span class="label">Realtor leads · this month</span><strong> ${directorMonthlyLeads(shared,new Date())??'—'}</strong><span>${directorMonthlyLeads(shared,new Date())===null?'Source unavailable':'100 monthly minimum · Realtor referrals only'}</span></button>`;
  }
  const container=$('homeAmandaPeriod'),label=$('homePeriodLabel');
  if(!container)return;
  label.textContent=dBounds(amandaLive.period||'week').label+' · Amanda’s priorities';
  if(!amandaLive.loaded){container.innerHTML='<p class="meta">'+(amandaLive.error?'Activity could not refresh. Use Sync Now to retry.':'Loading activity and follow-ups…')+'</p>';return;}
  const m=amandaLive.metrics||{},weekly=amandaLive.period==='week';
- const items=[['cold','Cold calls',m.cold,235],['warm','Other call attempts',m.warm,60],['booked','Meetings booked',m.booked,9],['held','Meetings held',m.held,3]];
- container.innerHTML=items.map(([key,title,value,goal])=>`<button class="focusMetric" data-home-amanda="${key}"><span>${title}</span><strong>${value}${weekly?' <small>/ '+goal+'</small>':''}</strong><em>${weekly?(Math.max(0,goal-value)?Math.max(0,goal-value)+' remaining':'Goal met'):'Logged '+dBounds(amandaLive.period||'week').label.toLowerCase()+' · open details'}</em></button>`).join('')+`<div class="homeExceptions"><button data-home-amanda="due"><b>${m.overdue}</b> due / overdue follow-ups →</button><button data-home-amanda="campaignDue"><b>${m.campaignOverdue}</b> campaigns need attention →</button><button data-home-amanda="missingNotes"><b>${(amandaLive.details.missingNotes||[]).length}</b> meetings missing notes →</button></div>`;
+ const items=[['cold','Cold calls',m.cold,125],['connections','Relationship connections',m.connections,null],['booked','Meetings booked',m.booked,null],['held','Meetings held',m.held,null]];
+ container.innerHTML=items.map(([key,title,value,goal])=>`<button class="focusMetric" data-home-amanda="${key}"><span>${title}</span><strong>${value}${weekly&&goal!=null?' <small>/ '+goal+'</small>':''}</strong><em>${weekly&&goal!=null?(Math.max(0,goal-value)?Math.max(0,goal-value)+' remaining':'Goal met'):'Logged '+dBounds(amandaLive.period||'week').label.toLowerCase()+' · open details'}</em></button>`).join('')+`<div class="homeExceptions"><button data-home-amanda="due"><b>${m.overdue}</b> due / overdue follow-ups →</button><button data-home-amanda="campaignDue"><b>${m.campaignOverdue}</b> campaigns need attention →</button><button data-home-amanda="missingNotes"><b>${(amandaLive.details.missingNotes||[]).length}</b> meetings missing notes →</button></div>`;
 }
 
 async function directorLiveStartup(){
@@ -2883,8 +2869,9 @@ body:has(#view-impact.active) #directorTrackerDiagnostics,body:has(#view-executi
     compass.id='directorDailyCompass';
     compass.innerHTML='<div class="directorCompassTop"><div><div class="eyebrow">START HERE · DIRECTOR PRIORITIES</div><h2>Lead the business, not the task list.</h2><p>Protect key partnerships, grow production, coach Amanda, then handle strategic relationships when they need you.</p></div><div class="directorCompassLinks"><button type="button" data-focus-route="priorities">Due &amp; overdue</button><button type="button" data-focus-route="impact">Scorecard &amp; reports</button></div></div><div class="directorCompassActions"><button type="button" data-focus-type="CHANNEL"><strong>Channel accounts</strong><span>Retention, lead flow and production</span></button><button type="button" data-focus-type="A"><strong>A accounts</strong><span>Protect top producers</span></button><button type="button" data-focus-type="B"><strong>B accounts</strong><span>Build toward A and Channel</span></button><button type="button" data-focus-type="BUILDER"><strong>Builder accounts</strong><span>Commitments, opportunities and follow-ups</span></button><button type="button" data-focus-type="STRATEGIC"><strong>Strategic partners</strong><span>Title reps and high-value introductions</span></button></div>';
     const heading=home.querySelector('.focusHeading');
-    if(heading)heading.after(compass);else home.prepend(compass);
-    const badge=document.createElement('span');badge.id='directorCurrentVersion';badge.textContent='Updated Nov 11 · Focus view';badge.setAttribute('aria-label','Director dashboard interface version');compass.querySelector('.directorCompassTop>div').append(badge);
+    // Primary controls already exist on Today; avoid duplicate compass tiles.
+    compass.hidden=true; if(heading)heading.after(compass);else home.prepend(compass);
+    const badge=document.createElement('span');badge.id='directorCurrentVersion';badge.textContent='';badge.setAttribute('aria-label','Director dashboard interface version');compass.querySelector('.directorCompassTop>div').append(badge);
     const search=document.getElementById('homeSearch'),meetings=document.getElementById('homeMeetings');
     if(search&&meetings){
       const details=document.createElement('details');details.id='directorHomeLower';
