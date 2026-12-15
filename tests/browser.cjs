@@ -21,14 +21,14 @@ const server=http.createServer((req,res)=>{
    const url=new URL(route.request().url());
    if(url.origin===origin)return route.continue();
    if(url.pathname.includes('/rest/v1/')){
-    const table=url.pathname.split('/').pop(),data=table==='agent_profiles'?[agent]:table==='powerbi_import_log'?[receipt]:table==='agent_assignments'?[{agent_name:agent.agent_name,rm:'Nyny',lp:'Fixture LP',level:'A'}]:table==='velocify_leads'?[{lead_key:'1',lead_source:'Realtor Referral',date_added:today},{lead_key:'2',lead_source:'Builder Referral',date_added:today}]:[];
+    const table=url.pathname.split('/').pop(),data=table==='agent_profiles'?[agent]:table==='powerbi_import_log'?[receipt]:table==='agent_assignments'?[{agent_name:agent.agent_name,rm:'Nyny',lp:'Fixture LP',level:'A'}]:table==='velocify_leads'?[{lead_key:'1',lead_source:'Realtor Referral',date_added:today,referral_partner_name:agent.agent_name},{lead_key:'2',lead_source:'Builder Referral',date_added:today}]:[];
     return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(data),headers:{'Access-Control-Allow-Origin':'*'}})
    }
    return route.fulfill({status:200,body:'',contentType:'text/javascript'})
   });
   await page.goto(origin);await page.waitForSelector('#directorFocusHome',{state:'attached'});
   await page.waitForFunction(()=>document.querySelector('#directorHomeSnapshot .snapshotLeads')!==null);
-  assert.match(await page.locator('#directorHomeSnapshot .snapshotLeads').innerText(),/1\s*100 monthly minimum/);
+  assert.match(await page.locator('#directorHomeSnapshot .snapshotLeads').innerText(),/1\s*Realtor-source/);
   for(const id of ['core2027Portfolio','directorCore2027','coreTeamSync','directorCoreExecution','directorFundingForecast','directorCompPace'])assert.equal(await page.locator('#'+id).count(),1,id);
   await page.locator('.nav [data-view="growth"]').click();
   await page.waitForSelector('#directorOperatingPlan',{state:'visible'});

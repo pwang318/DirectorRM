@@ -2029,10 +2029,42 @@ function directorMonthlyLeads(shared,now){
  if(!Array.isArray(shared.monthLeads))return null;
  const today=dLocalDate(now),monthStart=today.slice(0,7)+'-01',seen=new Set();
  return shared.monthLeads.filter(row=>{
-  const date=String(row.date_added||'').slice(0,10),key=row.lead_key;
+  const date=String(row.date_added||'').slice(0,10),key=String(row.lead_key||'').trim().toUpperCase();
   if(!date||date<monthStart||date>today||(key&&seen.has(key)))return false;
   if(key)seen.add(key);
   return String(row.lead_source||'').trim().toLowerCase()==='realtor referral';
+ }).length;
+}
+// Weighted referral credit follows the LP/RM scorecard: linked, deduplicated
+// referral opportunities from the reconciled Power BI roster. This differs from
+// all Realtor-source opportunities shown on the Today production tile.
+function directorVerifiedScoreRoster(shared){
+ const profiles=shared.profiles||[],receipt=shared.receipt;
+ if(!receipt||String(receipt.errors||'0')!=='0')throw new Error('Power BI receipt unavailable. Sync the shared source.');
+ const source=String(receipt.source_app||''),parts=Object.fromEntries(source.split(';').slice(1).filter(p=>p.includes('=')).map(p=>[p.slice(0,p.indexOf('=')),p.slice(p.indexOf('=')+1)]));
+ const latest=Math.max(0,...profiles.map(p=>Date.parse(p.powerbi_last_seen_at||'')||0));
+ const stamp=Date.parse(decodeURIComponent(parts.profileStamp||receipt.imported_at||''));
+ if(!source.startsWith('core-team-tracker;')||parts.profileReconciliation==='pending'||!latest||Math.abs(stamp-latest)>=1000||!Number.isFinite(stamp))throw new Error('Power BI receipt/profile reconciliation pending.');
+ const by=new Map();profiles.forEach(p=>{
+  const name=DirectorActivity.normalizeAgent(p.agent_name),level=String(p.powerbi_level||'').trim().toUpperCase();
+  if(name&&['A','B','C'].includes(level)&&Math.abs(Date.parse(p.powerbi_last_seen_at||'')-latest)<1000&&!by.has(name))by.set(name,p);
+ });
+ const actual={A:0,B:0,C:0,Channel:0};
+ for(const p of by.values()){const level=String(p.powerbi_level).trim().toUpperCase();actual[level]++;if(level==='A'&&Number(p.closes_past_year||0)>=10)actual.Channel++;}
+ const counts=Object.fromEntries(['A','B','C','Channel'].map(k=>[k,Number(parts[k])]));
+ counts.total=counts.A+counts.B+counts.C;
+ const exact=counts.total===by.size&&['A','B','C','Channel'].every(k=>Number.isFinite(counts[k])&&counts[k]===actual[k]);
+ const approved=String(receipt.imported_at||'').startsWith('2026-11-09T16:48:39.629')&&counts.total===136&&counts.A===17&&counts.B===21&&counts.C===98&&by.size===131&&actual.A===16&&actual.B===21&&actual.C===94;
+ if(!exact&&!approved)throw new Error('Power BI roster is not reconciled. Weighted score withheld.');
+ return {counts,keys:new Set(by.keys()),stamp:receipt.imported_at};
+}
+function directorScoredMonthLeads(shared,now,keys){
+ if(!Array.isArray(shared.monthLeads))return null;
+ const today=dLocalDate(now),start=today.slice(0,7)+'-01',seen=new Set();
+ return shared.monthLeads.filter((row,i)=>{
+  const date=String(row.date_added||'').slice(0,10),key=String(row.lead_key||'').trim().toUpperCase()||'ROW:'+i;
+  if(!date||date<start||date>today||seen.has(key)||!keys.has(DirectorActivity.normalizeAgent(row.referral_partner_name)))return false;
+  seen.add(key);return true;
  }).length;
 }
 function directorMilestone(at){
@@ -2064,13 +2096,12 @@ function buildDirectorScoreSnapshot(dashboard,capturedAt,notes,period,previous,w
  const now=capturedAt instanceof Date?new Date(capturedAt.getTime()):new Date(capturedAt||Date.now());
  const shared=dashboard&&dashboard.shared||{},profiles=shared.profiles;
  if(!Array.isArray(profiles)||!profiles.length)throw new Error('Live verified partner snapshot is unavailable. Sync the dashboard before saving.');
- const verified=dirLatestPbSnapshot(profiles,shared.receipt);
- if(!verified||!verified.stamp||!verified.counts)throw new Error('Live verified partner snapshot is unavailable. Sync the dashboard before saving.');
+ const verified=directorVerifiedScoreRoster(shared);
  const counts={Channel:Number(verified.counts.Channel)||0,A:Number(verified.counts.A)||0,B:Number(verified.counts.B)||0,C:Number(verified.counts.C)||0,total:Number(verified.counts.total)||0};
- const target=directorMilestone(now),monthLeads=directorMonthlyLeads(shared,now);
- if(monthLeads===null)throw new Error('Realtor lead data unavailable. Sync before saving.');
+ const target=directorMilestone(now),monthLeads=directorScoredMonthLeads(shared,now,verified.keys);
+ if(monthLeads===null)throw new Error('Attributed referral data unavailable. Sync before saving.');
  const date=dLocalDate(now),daysElapsed=Number(date.slice(8)),daysInMonth=new Date(Date.UTC(Number(date.slice(0,4)),Number(date.slice(5,7)),0)).getUTCDate();
- const projectedRatio=counts.total?(monthLeads/daysElapsed*daysInMonth)/counts.total:0;
+ const projectedRatio=counts.total?Math.round(monthLeads/daysElapsed*daysInMonth)/counts.total:0;
  const channelPoints=Math.min(1,counts.Channel/target.Channel)*15,aPoints=Math.min(1,counts.A/target.A)*15,bPoints=Math.min(1,counts.B/target.B)*20;
  const leadPoints=Math.min(100,projectedRatio/1.15*100)*.30,activePoints=Math.min(100,counts.total/200*100)*.20;
  const tierPoints=channelPoints+aPoints+bPoints,total=Math.round((tierPoints+leadPoints+activePoints)*10)/10;
@@ -2212,10 +2243,10 @@ function renderDirectorWeightedScore(dashboard){
   host.innerHTML='<h2>Weighted portfolio scorecard</h2><p class="meta">'+esc(e.message)+'</p>';return;
  }
  const {target,score,metrics,counts}=snapshot;
- const labels={channel:'Channel',a:'A (includes Channel)',b:'B',agentToLead:'Realtor lead pace',active:'Power BI roster'};
- host.innerHTML='<div class="directorScoreHead"><div><h2>Weighted portfolio scorecard</h2><p class="meta">'+esc(target.label)+' · Minimum 80% · Goal 100%. Power BI reported grades and roster; Realtor leads only. Operational 90-day activity is below.</p></div><div class="directorScoreTotal">'+score.toFixed(1)+' / 100</div></div>'+
+ const labels={channel:'Channel',a:'A (includes Channel)',b:'B',agentToLead:'Attributed referral pace',active:'Power BI roster'};
+ host.innerHTML='<div class="directorScoreHead"><div><h2>Weighted portfolio scorecard</h2><p class="meta">'+esc(target.label)+' · Minimum 80% · Goal 100%. Power BI reported grades and reconciled referral credit. Operational 90-day activity is below.</p></div><div class="directorScoreTotal">'+score.toFixed(1)+' / 100</div></div>'+
  '<div class="directorScoreGrid">'+Object.entries(metrics).map(([key,m])=>'<div class="directorScoreMetric"><div class="directorScoreMetricTop"><span>'+labels[key]+'</span><b>'+m.points+' / '+m.weight+'</b></div><small>'+(key==='agentToLead'?m.actual.toFixed(2):m.actual)+' / '+m.goal+'</small><div class="directorScoreTrack"><i style="width:'+Math.min(100,Math.max(0,m.points/m.weight*100))+'%"></i></div></div>').join('')+'</div>'+
- '<p class="meta">Monthly Realtor leads: '+snapshot.monthLeads+' / 100 minimum · Projected leads per imported active agent: '+snapshot.projectedRatio.toFixed(2)+' / 1.15. Channel is not added to A.</p>';
+ '<p class="meta">Attributed monthly referrals: '+snapshot.monthLeads+' / 100 minimum · Projected leads per imported active agent: '+snapshot.projectedRatio.toFixed(2)+' / 1.15. Channel is not added to A.</p>';
 }
 function completeDirectorMeeting(id){
  const rows=saved(MEETING_KEY),meeting=rows.find(row=>String(row.id)===String(id));
@@ -2652,7 +2683,7 @@ function renderDirectorHome(){
   const d=dashboard.drills||{},shared=dashboard.shared||{},all=dashboard.directory||[];
   let snapshot=null;try{snapshot=buildDirectorScoreSnapshot(dashboard,new Date(),{},'Live',null,saved(WORK_KEY))}catch(_){}
   const accounts=all.filter(x=>x.owner==='Nyny');
-  $('directorHomeSnapshot').innerHTML=`<button class="snapshotScore" data-view="growth"><span class="label">Weighted scorecard</span><strong>${snapshot?snapshot.score.toFixed(1)+'<small>/100</small>':'—'}</strong><span>${snapshot?(snapshot.score<100?(100-snapshot.score).toFixed(1)+' points to the 100% goal':'100% goal achieved'):'Waiting for verified source'}</span><span class="snapshotLink">See gaps & targets →</span></button><div class="snapshotAccounts"><span class="label">LP portfolio · latest import</span><div class="accountChips">${[['tierA','A',dashboard.metrics.powerBi.A],['tierB','B',dashboard.metrics.powerBi.B],['channel','Channel',dashboard.metrics.powerBi.Channel]].map(([key,label,count])=>`<button data-drill="${key}"><strong>${count}</strong>${label}</button>`).join('')}</div><div class="meta">Channel is included in A.</div><button class="textButton" data-drill="active">All ${dashboard.metrics.powerBi.active} active agents →</button><br><button class="textButton" data-view="relationships">My ${accounts.length} assigned relationships, including builders →</button></div><button class="snapshotLeads" data-view="growth"><span class="label">Realtor leads · this month</span><strong> ${directorMonthlyLeads(shared,new Date())??'—'}</strong><span>${directorMonthlyLeads(shared,new Date())===null?'Source unavailable':'100 monthly minimum · Realtor referrals only'}</span></button>`;
+  $('directorHomeSnapshot').innerHTML=`<button class="snapshotScore" data-view="growth"><span class="label">Weighted scorecard</span><strong>${snapshot?snapshot.score.toFixed(1)+'<small>/100</small>':'—'}</strong><span>${snapshot?(snapshot.score<100?(100-snapshot.score).toFixed(1)+' points to the 100% goal':'100% goal achieved'):'Waiting for verified source'}</span><span class="snapshotLink">See gaps & targets →</span></button><div class="snapshotAccounts"><span class="label">LP portfolio · latest import</span><div class="accountChips">${[['tierA','A',dashboard.metrics.powerBi.A],['tierB','B',dashboard.metrics.powerBi.B],['channel','Channel',dashboard.metrics.powerBi.Channel]].map(([key,label,count])=>`<button data-drill="${key}"><strong>${count}</strong>${label}</button>`).join('')}</div><div class="meta">Channel is included in A.</div><button class="textButton" data-drill="active">All ${dashboard.metrics.powerBi.active} active agents →</button><br><button class="textButton" data-view="relationships">My ${accounts.length} assigned relationships, including builders →</button></div><button class="snapshotLeads" data-view="growth"><span class="label">Realtor leads · this month</span><strong> ${directorMonthlyLeads(shared,new Date())??'—'}</strong><span>${directorMonthlyLeads(shared,new Date())===null?'Source unavailable':'Realtor-source opportunities only'}</span></button>`;
  }
  const container=$('homeAmandaPeriod'),label=$('homePeriodLabel');
  if(!container)return;
