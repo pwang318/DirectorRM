@@ -13,6 +13,8 @@ jobs:
         with:
           node-version: 22
       - run: node tests/alignment.cjs
-      - run: npm install --no-save --package-lock=false playwright
+      - run: node tests/rm-sync.test.cjs
+      - run: npm install --no-save --package-lock=false playwright exceljs@4.4.0
       - run: npx playwright install --with-deps chromium
       - run: node tests/browser.cjs
+      - run: node tests/rm-sync-browser.cjs
