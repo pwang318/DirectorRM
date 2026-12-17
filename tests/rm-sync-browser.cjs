@@ -4,10 +4,9 @@ const assert=require('node:assert/strict'),http=require('http'),fs=require('fs')
 const root=path.join(__dirname,'..');
 const data=process.env.RMSYNC_DATA?JSON.parse(fs.readFileSync(process.env.RMSYNC_DATA,'utf8')):{
  assignments:[{agent_name:'Fixture Alpha',lp:'Gavin',rm:'Nyny'},{agent_name:'Fixture Beta',lp:'Karen',rm:'Amanda'},{agent_name:'Fixture Gamma',lp:'Said',rm:'Amanda'}],
- profiles:[{agent_name:'Fixture Alpha',tier:'A',relationship_status:'active'},{agent_name:'Fixture Beta',tier:'C',relationship_status:'active'},{agent_name:'Fixture Gamma',tier:'B',relationship_status:'active'}],
+ profiles:[{agent_name:'Fixture Alpha',tier:'A',relationship_status:'active'},{agent_name:'Fixture Beta',tier:'C',relationship_status:'active'},{agent_name:'Fixture Gamma',tier:'B',relationship_status:'active',closes_past_year:3,total_leads_past_year:6,latest_lead_date:'2026-08-01'}],
  activities:[{agent_name:'Fixture Alpha',act_type:'Business Planning',act_date:'2026-12-01',outcome:'Positive'},{agent_name:'Fixture Beta',act_type:'Agent Talk-to',act_date:'2026-11-01',outcome:'Positive'},{agent_name:'Fixture Beta',act_type:'New Realtor Meeting',act_date:'2026-11-01',outcome:'Positive'}],
  calls:[],leads:[{lead_key:'1',referral_partner_name:'Fixture Alpha',date_added:'2026-12-10'}],teEvidence:[],recoveryCases:[]};
-const excel=require.resolve('exceljs/dist/exceljs.min.js',{paths:[process.cwd(),root]});
 const server=http.createServer((req,res)=>{const p=new URL(req.url,'http://x').pathname,file=path.join(root,p==='/'?'index.html':p);
  if(!fs.existsSync(file)||!fs.statSync(file).isFile()){res.writeHead(404);return res.end()}
  res.setHeader('Content-Type',file.endsWith('.js')?'application/javascript':'text/html');res.end(fs.readFileSync(file))});
@@ -27,21 +26,30 @@ function rows(url){const t=url.pathname.split('/').pop(),q=url.searchParams;
    if(url.origin===origin)return route.continue();
    if(url.pathname.includes('/rest/v1/')){const all=rows(url),rg=(route.request().headers().range||'0-999').split('-').map(Number);
     return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(all.slice(rg[0],rg[1]+1)),headers:{'Access-Control-Allow-Origin':'*'}})}
-   if(url.href.includes('exceljs'))return route.fulfill({status:200,contentType:'text/javascript',body:fs.readFileSync(excel,'utf8')});
    return route.fulfill({status:200,body:'',contentType:'text/javascript'})});
   await page.goto(origin);
   const nav=page.locator('.nav [data-view="rm-sync"]');await nav.waitFor({state:'attached'});
   await nav.scrollIntoViewIfNeeded();await nav.click();
-  await page.waitForSelector('#view-rm-sync.active');await page.waitForSelector('#rmSyncBody .rmsTile');
-  const tiles=await page.locator('#rmSyncBody [data-rms-filter]').count();assert.equal(tiles,8);
-  const before=await page.locator('#rmSyncBody details').first().locator('tbody tr').count();
+  await page.waitForSelector('#view-rm-sync.active');await page.waitForSelector('#rmsPlanningGrid tbody tr');
+  // Business planning grid is color coded by row and sortable in the tracker (no spreadsheet needed)
+  const total=await page.locator('#rmsPlanningGrid tbody tr').count();assert.ok(total>0);
+  assert.ok(await page.locator('#rmsPlanningGrid tr.st-Completed').count()+await page.locator('#rmsPlanningGrid tr.st-Not').count()>0);
+  const bg=await page.locator('#rmsPlanningGrid tbody tr td.status').first().evaluate(e=>getComputedStyle(e).backgroundColor);
+  assert.notEqual(bg,'rgba(0, 0, 0, 0)','status cell is colored');
+  if(width>640){await page.locator('#rmsPlanningGrid th[data-rms-sort="agent"]').click();
+   const names=await page.locator('#rmsPlanningGrid tbody tr td:first-child').allInnerTexts();assert.deepEqual(names,[...names].sort((a,b)=>a.localeCompare(b)),'sorted by agent');}
   await page.locator('[data-rms-filter="bpCompleted"]').click();
-  const after=await page.locator('#rmSyncBody details').first().locator('tbody tr').count();
-  assert.ok(after<=before,'clicking a metric filters the list');
-  assert.match(await page.locator('#rmSyncBody details summary').first().innerText(),/Business planning completed/);
-  const [dl]=await Promise.all([page.waitForEvent('download'),page.locator('#rmsExcel').click()]);
-  assert.match(dl.suggestedFilename(),/^RM Sync Business Planning \d{4}-\d\d-\d\d\.xlsx$/);
-  if(width===1280&&process.env.RMSYNC_OUT)await dl.saveAs(process.env.RMSYNC_OUT);
+  assert.ok(await page.locator('#rmsPlanningGrid tbody tr').count()<=total,'metric filters the grid');
+  assert.equal(await page.locator('#rmsExcel').count(),0,'no Excel step');
+  await page.locator('[data-rms-tab="performance"]').click();
+  await page.waitForSelector('#rmsTabBody .card');
+  const card=await page.locator('#rmsTabBody .card').first().innerText();
+  assert.match(card,/Why:/);assert.match(card,/Re-engagement plan/);assert.match(card,/Success:/);
+  await page.locator('[data-rms-tab="arsenal"]').click();
+  assert.equal(await page.locator('#rmsTabBody tbody tr').count(),20);
+  assert.match(await page.locator('#rmsTabBody').innerText(),/Daniel or Mackenzie/);
+  await page.locator('[data-rms-tab="worklists"]').click();await page.waitForSelector('#rmsTabBody details');
+  await page.locator('[data-rms-tab="planning"]').click();
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+2),'RM Sync horizontal overflow at '+width);
   assert.ok(!/check(ing)? in/i.test(await page.locator('#view-rm-sync').innerText()));
   await page.locator('.nav [data-view="overview"]').click();await page.waitForSelector('#view-overview.active');

@@ -1,34 +1,81 @@
 /*
  * RM Sync · Director Hub leadership workspace (December 16 RM Sync).
- * Read-only: uses the same public tracker tables the Director Hub already reads.
- * Sources of truth: Power BI (tier/production, via agent_profiles), Supabase (ownership, history),
- * Velocify (referrals). Nothing here writes, merges or deletes data, and no notes are displayed.
+ * Read-only: uses the public tracker tables the Director Hub already reads; no notes are displayed.
+ * Power BI (via agent_profiles) = production and tier; Supabase = ownership and history; Velocify = referrals.
  */
 (function (global) {
   'use strict';
   var DAY = 86400000;
-  var PLANNING_SEASON_START = '2026-10-01'; // 2027 business planning season
+  var PLANNING_SEASON_START = '2026-10-01';
   var NON_CONTACT_TYPES = ['Funded Unit Snapshot', 'Tuesday Call Plan Snapshot', 'Transaction Snapshot',
     'LP Tuesday File Update', 'Tuesday Contact Classification', 'Transaction Contact Override',
     'Missing Growth Plan', 'Portfolio · Needs Attention', 'Relationship Ownership Confirmation', 'Cold Calls'];
   var DIRECTOR_TIERS = { Channel: 1, A: 1, B: 1 };
   var NOT_A_REFERRAL = /fake|bad lead|test lead|duplicate/i;
+  var Arsenal = typeof module !== 'undefined' && module.exports ? require('./rm-arsenal.js') : global.RmArsenal;
 
   function key(v) { return String(v || '').replace(/\u00a0/g, ' ').trim().toLowerCase().replace(/\s+/g, ' '); }
   function iso(v) { var s = String(v || '').slice(0, 10); return /^\d{4}-\d\d-\d\d$/.test(s) ? s : ''; }
   function dayNum(d) { var t = Date.parse(d + 'T00:00:00Z'); return isFinite(t) ? Math.round(t / DAY) : NaN; }
   function addDays(d, n) { return new Date((dayNum(d) + n) * DAY).toISOString().slice(0, 10); }
+  function since(d, today) { return d ? dayNum(today) - dayNum(d) : null; }
   function maxDate(a, b) { return !a ? b : !b ? a : (a > b ? a : b); }
   function proper(name) {
     var s = String(name || '').trim();
     return s === s.toUpperCase() ? s.toLowerCase().replace(/(^|[\s'\-])([a-z])/g, function (m, p, c) { return p + c.toUpperCase(); }) : s;
   }
-
   function isMeaningfulActivity(a) {
     return !!iso(a.act_date) && String(a.outcome || '').trim() !== '' && NON_CONTACT_TYPES.indexOf(a.act_type) < 0;
   }
 
-  /* Pure: builds one row per active managed relationship. */
+  /* Performance: slower production is labelled "Slowed"; it is only "At risk" when the relationship is also inactive. */
+  function performance(r, today) {
+    var f = r.refs, closes = r.closes || 0, leads = r.leadsYear || 0, leadDays = since(r.lastLead, today);
+    var reasons = [];
+    if (f.p60 > 0 && f.r60 < f.p60) {
+      reasons.push('Referrals ' + f.r60 + ' in the last 60 days vs ' + f.p60 + ' in the prior 60 (' + Math.round((f.r60 - f.p60) / f.p60 * 100) + '%)');
+    }
+    if ((closes > 0 || leads > 1) && leadDays !== null && leadDays > 60) {
+      reasons.push('No new lead in ' + leadDays + ' days (Power BI last lead ' + r.lastLead + ') after ' + closes + ' close' + (closes === 1 ? '' : 's') + ' and ' + leads + ' leads in the past year');
+    }
+    var status = reasons.length ? (r.bucket === 'current' ? 'Slowed' : 'At risk')
+      : f.r60 > f.p60 ? 'Growing' : (f.r60 || (leadDays !== null && leadDays <= 60)) ? 'Steady' : 'No recent business';
+    return { status: status, reasons: reasons, leadDays: leadDays };
+  }
+
+  function pickStrategies(r, today) {
+    var ids = [], add = function (id) { if (ids.indexOf(id) < 0) ids.push(id); };
+    var director = DIRECTOR_TIERS[r.tier], closeDays = since(r.lastClose, today);
+    if (r.competitor || (r.satisfaction && r.satisfaction <= 3)) { add(6); add(8); }
+    var cold = r.bucket === 'none' || r.bucket === '60';
+    if (cold && director) { add(8); add(2); add(11); }
+    else if (cold) { add(1); add(19); add(11); }
+    else if (r.bucket === '30') { add(1); add(19); }
+    if (director && r.perf.status !== 'Growing') add(8);
+    if (r.perf.reasons.length) {
+      if (closeDays !== null && closeDays <= 90) add(18);
+      add(5);
+      if (r.lp && r.lp !== 'Unassigned') add(4);
+      add(10);
+    }
+    if (r.newMeeting && !r.teEvidence) { add(14); add(15); }
+    if (r.planning === 'Not scheduled') add(3);
+    if (r.highPotential || (r.tier === 'C' && r.closes >= 1)) add(16);
+    if (r.perf.leadDays !== null && r.perf.leadDays > 90 && r.bucket !== 'current') add(20);
+    if (!ids.length) add(9);
+    return ids.slice(0, 3);
+  }
+
+  function ownerFor(r) { return DIRECTOR_TIERS[r.tier] || r.rm === 'Unassigned' ? 'Nyny' : r.rm; }
+
+  function reengagementPlan(r, today) {
+    var owner = ownerFor(r), offsets = [7, 14, 30];
+    return pickStrategies(r, today).map(function (id, i) {
+      var s = Arsenal.get(id);
+      return { id: id, name: s.name, steps: s.steps, measure: s.measure, owner: owner, due: addDays(today, offsets[i]) };
+    });
+  }
+
   function build(input) {
     var today = input.today;
     var profiles = {}, touch = {}, bp = {}, refs = {}, te = {}, nrm = {}, cases = {};
@@ -68,34 +115,44 @@
       if (rm === 'Amanda' && DIRECTOR_TIERS[tier]) exceptions.push({ agent: proper(a.agent_name), tier: tier, lp: a.lp || 'Unassigned' });
       var last = maxDate(iso(p.last_meaningful_contact_date), touch[k] || '');
       var days = last ? dayNum(today) - dayNum(last) : null;
-      var bucket = days === null ? 'none' : days > 60 ? '60' : days > 30 ? '30' : 'current';
-      var r = refs[k] || { r30: 0, p30: 0, r60: 0, p60: 0 };
-      var trend = r.r60 > r.p60 ? 'Up' : r.r60 < r.p60 ? 'Down' : r.r60 ? 'Steady' : 'None';
       var nextMeeting = iso(p.next_meeting_date);
       var planning = bp[k] ? 'Completed' : (nextMeeting && nextMeeting >= today ? 'Scheduled' : 'Not scheduled');
-      rows.push({
+      var row = {
         agent: proper(a.agent_name), key: k, tier: tier || '—', rm: rm, lp: a.lp || 'Unassigned',
-        lastTouch: last || '', days: days, bucket: bucket, refs: r, trend: trend,
+        lastTouch: last || '', days: days, bucket: days === null ? 'none' : days > 60 ? '60' : days > 30 ? '30' : 'current',
+        refs: refs[k] || { r30: 0, p30: 0, r60: 0, p60: 0 },
         planning: planning, planningDate: bp[k] || (planning === 'Scheduled' ? nextMeeting : ''),
+        closes: +p.closes_past_year || 0, leadsYear: +p.total_leads_past_year || 0,
         lastClose: iso(p.latest_close_date), lastLead: iso(p.latest_lead_date),
+        competitor: !!p.competitor_risk_flag, highPotential: !!p.high_potential_flag, satisfaction: +p.satisfaction_rating || 0,
         newMeeting: nrm[k] || '', teEvidence: te[k] && nrm[k] && te[k] >= nrm[k] ? te[k] : '',
         openCase: cases[k] || null
-      });
+      };
+      row.trend = row.refs.r60 > row.refs.p60 ? 'Up' : row.refs.r60 < row.refs.p60 ? 'Down' : row.refs.r60 ? 'Steady' : 'None';
+      row.perf = performance(row, today);
+      row.owner = ownerFor(row);
+      row.plan = reengagementPlan(row, today);
+      rows.push(row);
     });
     rows.sort(function (x, y) { return x.agent.localeCompare(y.agent); });
     return { rows: rows, amandaDirectorExceptions: exceptions, jordanActive: jordanActive, today: today };
   }
 
-  /* Inactivity is the risk signal; a referral slowdown alone is only a watch item. */
+  function slowedAgents(model) {
+    var rank = { 'At risk': 0, Slowed: 1 }, tierRank = { Channel: 0, A: 1, B: 2, C: 3 };
+    return model.rows.filter(function (r) { return r.perf.status in rank; }).sort(function (a, b) {
+      return rank[a.perf.status] - rank[b.perf.status] || (tierRank[a.tier] == null ? 9 : tierRank[a.tier]) - (tierRank[b.tier] == null ? 9 : tierRank[b.tier]) || b.closes - a.closes || a.agent.localeCompare(b.agent);
+    });
+  }
+
   function recoveryPlans(model) {
     return model.rows.filter(function (r) { return r.bucket !== 'current'; }).map(function (r) {
       var severe = r.bucket !== '30';
-      var owner = r.rm === 'Amanda' && DIRECTOR_TIERS[r.tier] ? 'Nyny' : (r.rm === 'Unassigned' ? 'Nyny' : r.rm);
       return {
-        agent: r.agent, tier: r.tier, owner: owner, lp: r.lp,
+        agent: r.agent, tier: r.tier, owner: r.owner, lp: r.lp,
         reason: r.bucket === 'none' ? 'No meaningful contact on record' : 'No meaningful contact in ' + r.days + ' days',
         watch: r.trend === 'Down' ? 'Referrals down vs prior 60 days (watch only)' : '',
-        deadline: addDays(model.today, severe ? 7 : 14),
+        deadline: addDays(model.today, severe ? 7 : 14), plan: r.plan,
         outcome: 'Meaningful conversation logged by deadline; renewed business counted only from a new Velocify referral or Power BI production dated after ' + model.today,
         priority: severe ? 'High' : 'Medium', openCase: !!r.openCase
       };
@@ -103,30 +160,32 @@
   }
 
   function summary(model) {
-    var s = { total: model.rows.length, current: 0, d30: 0, d60: 0, none: 0, bpCompleted: 0, bpScheduled: 0, bpNot: 0, teOpen: 0, refsUp: 0, refsDown: 0 };
+    var s = { total: model.rows.length, current: 0, d30: 0, d60: 0, none: 0, bpCompleted: 0, bpScheduled: 0, bpNot: 0, teOpen: 0, refsUp: 0, refsDown: 0, slowed: 0, atRisk: 0, growing: 0 };
     model.rows.forEach(function (r) {
       if (r.bucket === 'current') s.current++; else if (r.bucket === '30') s.d30++; else if (r.bucket === '60') s.d60++; else s.none++;
       if (r.planning === 'Completed') s.bpCompleted++; else if (r.planning === 'Scheduled') s.bpScheduled++; else s.bpNot++;
       if (r.newMeeting && !r.teEvidence) s.teOpen++;
       if (r.trend === 'Up') s.refsUp++; if (r.trend === 'Down') s.refsDown++;
+      if (r.perf) { if (r.perf.status === 'Slowed') s.slowed++; if (r.perf.status === 'At risk') s.atRisk++; if (r.perf.status === 'Growing') s.growing++; }
     });
     return s;
   }
 
-  var api = { build: build, recoveryPlans: recoveryPlans, summary: summary, isMeaningfulActivity: isMeaningfulActivity, PLANNING_SEASON_START: PLANNING_SEASON_START };
+  var api = { build: build, recoveryPlans: recoveryPlans, slowedAgents: slowedAgents, summary: summary, isMeaningfulActivity: isMeaningfulActivity, PLANNING_SEASON_START: PLANNING_SEASON_START };
   if (typeof module !== 'undefined' && module.exports) { module.exports = api; return; }
   global.RmSync = api;
 
   /* ---------------- Browser UI ---------------- */
-  var doc = global.document, state = { model: null, filter: 'all', owner: '' };
+  var doc = global.document;
+  var state = { model: null, tab: 'planning', filter: 'all', owner: '', tier: '', q: '', sort: 'status', dir: 1 };
   function el(tag, attrs, html) { var e = doc.createElement(tag); for (var k in attrs || {}) e.setAttribute(k, attrs[k]); if (html != null) e.innerHTML = html; return e; }
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function fmt(d) { return d ? new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }) : '—'; }
   function todayET() { return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()); }
 
   function rest(path) {
-    var url = global.DIRECTOR_RM_URL, keyv = global.DIRECTOR_RM_KEY;
-    if (typeof DIRECTOR_RM_URL !== 'undefined') { url = DIRECTOR_RM_URL; keyv = DIRECTOR_RM_KEY; }
+    var url = typeof DIRECTOR_RM_URL !== 'undefined' ? DIRECTOR_RM_URL : global.DIRECTOR_RM_URL;
+    var keyv = typeof DIRECTOR_RM_KEY !== 'undefined' ? DIRECTOR_RM_KEY : global.DIRECTOR_RM_KEY;
     var out = [], size = 1000;
     function page(from) {
       return fetch(url + '/rest/v1/' + path, { headers: { apikey: keyv, Authorization: 'Bearer ' + keyv, Range: from + '-' + (from + size - 1), 'Range-Unit': 'items' } })
@@ -137,12 +196,12 @@
   }
 
   function load() {
-    var today = todayET(), since = addDays(today, -400), leadSince = addDays(today, -125);
+    var today = todayET(), from = addDays(today, -400), leadSince = addDays(today, -125);
     var excl = NON_CONTACT_TYPES.map(function (t) { return '"' + t + '"'; }).join(',');
     return Promise.all([
       rest('agent_assignments?select=agent_name,lp,rm,level'),
-      rest('agent_profiles?select=agent_name,tier,powerbi_level,relationship_status,do_not_contact,last_meaningful_contact_date,next_meeting_date,latest_close_date,latest_lead_date'),
-      rest('amanda_activities?select=agent_name,act_type,act_date,outcome&act_date=gte.' + since + '&act_type=not.in.(' + encodeURIComponent(excl) + ')'),
+      rest('agent_profiles?select=agent_name,tier,powerbi_level,relationship_status,do_not_contact,last_meaningful_contact_date,next_meeting_date,latest_close_date,latest_lead_date,closes_past_year,total_leads_past_year,competitor_risk_flag,high_potential_flag,satisfaction_rating'),
+      rest('amanda_activities?select=agent_name,act_type,act_date,outcome&act_date=gte.' + from + '&act_type=not.in.(' + encodeURIComponent(excl) + ')'),
       rest('call_logs?select=agent_name,call_date,outcome'),
       rest('velocify_leads?select=lead_key,referral_partner_name,date_added,status&date_added=gte.' + leadSince),
       rest('amanda_activities?select=agent_name,act_date&notes=ilike.*total%20expert*'),
@@ -152,137 +211,151 @@
     });
   }
 
-  var CSS = '#view-rm-sync .rmsTiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:14px 0}' +
-    '#view-rm-sync .rmsTile{border:1px solid #e4dcef;border-radius:12px;padding:14px;background:#fff;cursor:pointer;text-align:left;font:inherit;color:inherit;min-height:44px}' +
-    '#view-rm-sync .rmsTile[aria-pressed="true"]{outline:2px solid #6b4a94}' +
-    '#view-rm-sync .rmsTile b{display:block;font-size:26px;margin-top:4px}#view-rm-sync .rmsTile small{color:#667085}' +
-    '#view-rm-sync .g{background:#e8f6ee}#view-rm-sync .y{background:#fff6df}#view-rm-sync .r{background:#fdeceb}' +
+  var CSS = '#view-rm-sync{--g:#dff3e6;--g2:#1f7a45;--y:#fff1cc;--y2:#8a5a00;--r:#fbdedc;--r2:#a12b22;--p:#4a2f6e}' +
+    '#view-rm-sync .rmsTabs{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 12px}#view-rm-sync .rmsTabs button{min-height:40px;border:1px solid #d8cfe6;background:#fff;border-radius:999px;padding:6px 14px;font:inherit;cursor:pointer}' +
+    '#view-rm-sync .rmsTabs button[aria-selected="true"]{background:var(--p);color:#fff;border-color:var(--p)}' +
+    '#view-rm-sync .rmsTiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:10px 0}' +
+    '#view-rm-sync .rmsTile{border:1px solid #e4dcef;border-radius:12px;padding:12px;background:#fff;cursor:pointer;text-align:left;font:inherit;color:inherit;min-height:44px}' +
+    '#view-rm-sync .rmsTile[aria-pressed="true"]{outline:2px solid var(--p)}#view-rm-sync .rmsTile b{display:block;font-size:24px;margin-top:2px}#view-rm-sync .rmsTile small{color:#555f6d}' +
+    '#view-rm-sync .g{background:var(--g)}#view-rm-sync .y{background:var(--y)}#view-rm-sync .r{background:var(--r)}' +
     '#view-rm-sync .rmsBar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}' +
-    '#view-rm-sync .rmsBar button,#view-rm-sync .rmsBar select{min-height:40px;border:1px solid #cfc3e0;border-radius:8px;background:#fff;padding:6px 12px;font:inherit}' +
-    '#view-rm-sync .rmsBar .primary{background:#4a2f6e;color:#fff;border-color:#4a2f6e}' +
-    '#view-rm-sync .rmsTable{width:100%;border-collapse:collapse;font-size:13px}#view-rm-sync .rmsTable th,#view-rm-sync .rmsTable td{padding:8px;border-bottom:1px solid #eee;text-align:left;vertical-align:top}' +
-    '#view-rm-sync .rmsWrap{overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%}' +
-    '#view-rm-sync details{border-top:1px solid #ece6f3;padding:12px 0}#view-rm-sync summary{cursor:pointer;font-weight:650}' +
-    '#view-rm-sync .warn{border-left:4px solid #c0392b;padding:8px 12px;background:#fdeceb;margin:8px 0;border-radius:6px}' +
-    '#view-rm-sync .ok{border-left:4px solid #2e8b57;padding:8px 12px;background:#e8f6ee;margin:8px 0;border-radius:6px}' +
-    '@media(max-width:600px){#view-rm-sync .rmsTable thead{display:none}#view-rm-sync .rmsTable tr{display:block;border-bottom:1px solid #e4dcef;padding:8px 0}#view-rm-sync .rmsTable td{display:block;border:0;padding:2px 0}#view-rm-sync .rmsTable td[data-l]::before{content:attr(data-l) ": ";color:#667085;font-size:11px}}';
+    '#view-rm-sync .rmsBar select,#view-rm-sync .rmsBar input,#view-rm-sync .rmsBar button{min-height:40px;border:1px solid #cfc3e0;border-radius:8px;background:#fff;padding:6px 10px;font:inherit}' +
+    '#view-rm-sync .rmsWrap{overflow:auto;max-width:100%;max-height:70vh;border:1px solid #e6e0ee;border-radius:10px;-webkit-overflow-scrolling:touch}' +
+    '#view-rm-sync .rmsGrid{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}' +
+    '#view-rm-sync .rmsGrid th{position:sticky;top:0;background:var(--p);color:#fff;text-align:left;padding:8px;cursor:pointer;white-space:nowrap;z-index:1}' +
+    '#view-rm-sync .rmsGrid td{padding:7px 8px;border-bottom:1px solid #ffffffaa;vertical-align:top}' +
+    '#view-rm-sync tr.st-Completed td{background:var(--g)}#view-rm-sync tr.st-Scheduled td{background:var(--y)}#view-rm-sync tr.st-Not td{background:#fff}#view-rm-sync tr.st-Not td.status{background:var(--r);color:var(--r2);font-weight:650}' +
+    '#view-rm-sync td.status{font-weight:650}#view-rm-sync tr.st-Completed td.status{color:var(--g2)}#view-rm-sync tr.st-Scheduled td.status{color:var(--y2)}' +
+    '#view-rm-sync td.c-current{color:var(--g2)}#view-rm-sync td.c-30{background:var(--y)!important;color:var(--y2)}#view-rm-sync td.c-60,#view-rm-sync td.c-none{background:var(--r)!important;color:var(--r2)}' +
+    '#view-rm-sync .up{color:var(--g2);font-weight:650}#view-rm-sync .down{color:var(--r2);font-weight:650}' +
+    '#view-rm-sync .card{border:1px solid #e4dcef;border-left:6px solid #c9bedb;border-radius:12px;background:#fff;padding:12px 14px;margin:10px 0}' +
+    '#view-rm-sync .card.risk{border-left-color:var(--r2)}#view-rm-sync .card.slow{border-left-color:#d39b00}' +
+    '#view-rm-sync .card h4{margin:0 0 4px;font-size:15px}#view-rm-sync .meta{font-size:12px;color:#555f6d}' +
+    '#view-rm-sync .pill{display:inline-block;border-radius:999px;padding:2px 8px;font-size:11px;font-weight:650;margin-right:6px}' +
+    '#view-rm-sync .pill.risk{background:var(--r);color:var(--r2)}#view-rm-sync .pill.slow{background:var(--y);color:var(--y2)}' +
+    '#view-rm-sync ol.plan{margin:8px 0 0 18px;padding:0}#view-rm-sync ol.plan li{margin:6px 0;font-size:13px}#view-rm-sync ol.plan small{color:#555f6d}' +
+    '#view-rm-sync .warn{border-left:4px solid var(--r2);padding:8px 12px;background:var(--r);margin:8px 0;border-radius:6px}' +
+    '#view-rm-sync .ok{border-left:4px solid var(--g2);padding:8px 12px;background:var(--g);margin:8px 0;border-radius:6px}' +
+    '#view-rm-sync .draft{display:inline-block;background:var(--y);color:var(--y2);border-radius:6px;padding:2px 8px;font-size:12px;font-weight:650}' +
+    '#view-rm-sync .legend span{display:inline-block;padding:2px 8px;border-radius:6px;margin-right:6px;font-size:12px}' +
+    '@media(max-width:640px){#view-rm-sync .rmsWrap{max-height:none;border:0}#view-rm-sync .rmsGrid thead{display:none}#view-rm-sync .rmsGrid tr{display:block;border:1px solid #e4dcef;border-radius:10px;margin:8px 0;overflow:hidden}#view-rm-sync .rmsGrid td{display:flex;justify-content:space-between;gap:10px;border:0}#view-rm-sync .rmsGrid td[data-l]::before{content:attr(data-l);color:#555f6d;font-size:11px}}';
 
   var FILTERS = {
-    all: ['All relationships', function () { return true; }],
-    d30: ['Inactive 31–60 days', function (r) { return r.bucket === '30'; }],
-    d60: ['Inactive 60+ days', function (r) { return r.bucket === '60' || r.bucket === 'none'; }],
-    bpCompleted: ['Business planning completed', function (r) { return r.planning === 'Completed'; }],
-    bpScheduled: ['Business planning scheduled', function (r) { return r.planning === 'Scheduled'; }],
-    bpNot: ['Business planning not scheduled', function (r) { return r.planning === 'Not scheduled'; }],
-    refsDown: ['Referrals down (watch only)', function (r) { return r.trend === 'Down'; }],
-    teOpen: ['Total Expert enrollment not recorded', function (r) { return r.newMeeting && !r.teEvidence; }]
+    all: function () { return true; },
+    bpCompleted: function (r) { return r.planning === 'Completed'; },
+    bpScheduled: function (r) { return r.planning === 'Scheduled'; },
+    bpNot: function (r) { return r.planning === 'Not scheduled'; },
+    d30: function (r) { return r.bucket === '30'; },
+    d60: function (r) { return r.bucket === '60' || r.bucket === 'none'; },
+    atRisk: function (r) { return r.perf.status === 'At risk'; },
+    slowed: function (r) { return r.perf.status === 'Slowed'; },
+    teOpen: function (r) { return r.newMeeting && !r.teEvidence; }
   };
+  var FILTER_LABEL = { all: 'All', bpCompleted: 'Planning completed', bpScheduled: 'Planning scheduled', bpNot: 'Planning not scheduled', d30: 'Inactive 31–60 days', d60: 'Inactive 60+ days', atRisk: 'At risk', slowed: 'Slowed', teOpen: 'Total Expert not recorded' };
 
+  function scoped() {
+    var q = state.q.toLowerCase();
+    return state.model.rows.filter(function (r) {
+      return (!state.owner || r.owner === state.owner) && (!state.tier || r.tier === state.tier) && (!q || r.agent.toLowerCase().indexOf(q) >= 0);
+    });
+  }
   function tile(id, label, value, cls, note) {
     return '<button type="button" class="rmsTile ' + cls + '" data-rms-filter="' + id + '" aria-pressed="' + (state.filter === id) + '"><small>' + esc(label) + '</small><b>' + value + '</b><small>' + esc(note || '') + '</small></button>';
   }
-  function planCls(p) { return p === 'Completed' ? 'g' : p === 'Scheduled' ? 'y' : 'r'; }
-  function inactCls(b) { return b === 'current' ? 'g' : b === '30' ? 'y' : 'r'; }
+  function trendCell(r) {
+    var d = r.refs.r60 - r.refs.p60;
+    return r.refs.r60 + ' vs ' + r.refs.p60 + (d ? ' <span class="' + (d > 0 ? 'up' : 'down') + '">' + (d > 0 ? '▲' : '▼') + Math.abs(d) + '</span>' : '');
+  }
+  var SORTS = {
+    agent: function (r) { return r.agent; }, tier: function (r) { return { Channel: 0, A: 1, B: 2, C: 3 }[r.tier] == null ? 9 : { Channel: 0, A: 1, B: 2, C: 3 }[r.tier]; },
+    owner: function (r) { return r.owner; }, lp: function (r) { return r.lp; },
+    status: function (r) { return { 'Not scheduled': 0, Scheduled: 1, Completed: 2 }[r.planning]; },
+    date: function (r) { return r.planningDate || ''; }, contact: function (r) { return r.days == null ? 9999 : r.days; },
+    closes: function (r) { return r.closes; }, refs: function (r) { return r.refs.r60 - r.refs.p60; }
+  };
+  function sorted(rows) {
+    var f = SORTS[state.sort] || SORTS.status, d = state.dir;
+    return rows.slice().sort(function (a, b) { var x = f(a), y = f(b); return (x < y ? -1 : x > y ? 1 : 0) * d || a.agent.localeCompare(b.agent); });
+  }
+  function th(k, label) { return '<th data-rms-sort="' + k + '" aria-sort="' + (state.sort === k ? (state.dir > 0 ? 'ascending' : 'descending') : 'none') + '">' + label + (state.sort === k ? (state.dir > 0 ? ' ▲' : ' ▼') : '') + '</th>'; }
+
+  function planningTab(rows, s) {
+    var list = sorted(rows.filter(FILTERS[state.filter] || FILTERS.all));
+    return '<div class="rmsTiles">' +
+      tile('bpCompleted', 'Planning completed', s.bpCompleted, 'g', 'since ' + fmt(PLANNING_SEASON_START)) +
+      tile('bpScheduled', 'Planning scheduled', s.bpScheduled, 'y', 'next meeting on file') +
+      tile('bpNot', 'Not scheduled', s.bpNot, 'r', 'needs a planning meeting') +
+      tile('d30', 'Inactive 31–60 days', s.d30, 'y', 'no meaningful contact') +
+      tile('d60', 'Inactive 60+ days', s.d60 + s.none, 'r', s.none + ' none on record') +
+      tile('teOpen', 'Total Expert not recorded', s.teOpen, 'y', 'meetings in 90 days') + '</div>' +
+      '<p class="legend"><span class="g">Completed</span><span class="y">Scheduled / 31–60 days</span><span class="r">Not scheduled / 60+ days</span> · Select a column header to sort.</p>' +
+      '<p class="meta">' + list.length + ' of ' + rows.length + ' · ' + esc(FILTER_LABEL[state.filter]) + '. Log a held session as “Business Planning” in the RM Tracker and set the profile’s next meeting date to show it as scheduled.</p>' +
+      '<div class="rmsWrap"><table class="rmsGrid" id="rmsPlanningGrid"><thead><tr>' + th('agent', 'Agent') + th('tier', 'Tier') + th('owner', 'Owner') + th('lp', 'LP') + th('status', 'Planning') + th('date', 'Date') + th('contact', 'Last contact') + th('closes', 'Closes (PBI)') + th('refs', 'Referrals 60d vs prior') + '</tr></thead><tbody>' +
+      list.map(function (r) {
+        return '<tr class="st-' + r.planning.split(' ')[0] + '"><td data-l="Agent"><b>' + esc(r.agent) + '</b></td><td data-l="Tier">' + esc(r.tier) + '</td><td data-l="Owner">' + esc(r.owner) + '</td><td data-l="LP">' + esc(r.lp) +
+          '</td><td data-l="Planning" class="status">' + r.planning + '</td><td data-l="Date">' + fmt(r.planningDate) +
+          '</td><td data-l="Last contact" class="c-' + r.bucket + '">' + (r.lastTouch ? fmt(r.lastTouch) + ' · ' + r.days + 'd' : 'None on record') +
+          '</td><td data-l="Closes (PBI)">' + r.closes + '</td><td data-l="Referrals 60d">' + trendCell(r) + '</td></tr>';
+      }).join('') + '</tbody></table></div>';
+  }
+
+  function planHtml(plan) {
+    return '<ol class="plan">' + plan.map(function (p) {
+      return '<li><b>' + esc(p.name) + '</b> · ' + esc(p.owner) + ' by ' + fmt(p.due) + '<br>' + esc(p.steps) + '<br><small>Success: ' + esc(p.measure) + '</small></li>';
+    }).join('') + '</ol>';
+  }
+
+  function performanceTab(rows, s) {
+    var list = slowedAgents({ rows: rows });
+    if (state.filter === 'atRisk' || state.filter === 'slowed') list = list.filter(FILTERS[state.filter]);
+    return '<div class="rmsTiles">' + tile('atRisk', 'At risk', s.atRisk, 'r', 'slowed and no recent contact') +
+      tile('slowed', 'Slowed', s.slowed, 'y', 'production down, still in contact') +
+      '<div class="rmsTile g"><small>Growing</small><b>' + s.growing + '</b><small>referrals up vs prior 60 days</small></div></div>' +
+      '<p class="meta">Slowed = Velocify referrals down vs the prior 60 days, or no new Power BI lead in 60+ days after business in the past year. Slower production alone is labelled “Slowed”; it is “At risk” only when there has also been no meaningful contact for 30+ days. Renewed business counts only from new Velocify referrals or Power BI production.</p>' +
+      (list.length ? list.map(function (r) {
+        var risk = r.perf.status === 'At risk';
+        return '<article class="card ' + (risk ? 'risk' : 'slow') + '"><h4><span class="pill ' + (risk ? 'risk' : 'slow') + '">' + r.perf.status + '</span>' + esc(r.agent) + '</h4>' +
+          '<div class="meta">' + esc(r.tier) + ' · Owner ' + esc(r.owner) + ' · LP ' + esc(r.lp) + ' · Past year (Power BI): ' + r.closes + ' closes, ' + r.leadsYear + ' leads · Last close ' + fmt(r.lastClose) +
+          ' · Last contact ' + (r.lastTouch ? fmt(r.lastTouch) + ' (' + r.days + 'd)' : 'none on record') + ' · Referrals 30d ' + r.refs.r30 + ' (prior ' + r.refs.p30 + '), 60d ' + r.refs.r60 + ' (prior ' + r.refs.p60 + ')</div>' +
+          '<div style="margin-top:6px"><b>Why:</b> ' + esc(r.perf.reasons.join('; ')) + '</div><div style="margin-top:6px"><b>Re-engagement plan</b></div>' + planHtml(r.plan) + '</article>';
+      }).join('') : '<p>No slowed agents in this view.</p>');
+  }
+
+  function arsenalTab() {
+    var counts = {};
+    state.model.rows.forEach(function (r) { r.plan.forEach(function (p) { counts[p.id] = (counts[p.id] || 0) + 1; }); });
+    return '<p><span class="draft">' + esc(global.RmArsenal.status) + '</span> 20 actions to take when a Realtor goes cold. The tracker assigns up to three to each relationship from its current signals, with an owner, due date and success measure.</p>' +
+      '<div class="rmsWrap"><table class="rmsGrid"><thead><tr><th>#</th><th>Strategy</th><th>When to use</th><th>Steps</th><th>Success measure</th><th>In plans now</th></tr></thead><tbody>' +
+      global.RmArsenal.ARSENAL.map(function (s) {
+        return '<tr><td data-l="#">' + s.id + '</td><td data-l="Strategy"><b>' + esc(s.name) + '</b></td><td data-l="When">' + esc(s.when) + '</td><td data-l="Steps">' + esc(s.steps) + '</td><td data-l="Success">' + esc(s.measure) + '</td><td data-l="In plans">' + (counts[s.id] || 0) + '</td></tr>';
+      }).join('') + '</tbody></table></div><p class="meta">Compliance: nothing of value is given in exchange for referrals; co-marketing and events are compliance-approved with costs shared by fair share; no rate or approval promises.</p>';
+  }
+
+  function worklistsTab(rows) {
+    var plans = recoveryPlans({ rows: rows, today: state.model.today }), te = rows.filter(FILTERS.teOpen), m = state.model;
+    return '<details open><summary><b>Relationship recovery · ' + plans.length + '</b></summary>' + plans.map(function (p) {
+      return '<article class="card ' + (p.priority === 'High' ? 'risk' : 'slow') + '"><h4><span class="pill ' + (p.priority === 'High' ? 'risk' : 'slow') + '">' + p.priority + '</span>' + esc(p.agent) + ' <small>' + esc(p.tier) + '</small></h4><div class="meta">Owner ' + esc(p.owner) + ' · Contact due by ' + fmt(p.deadline) + ' · ' + esc(p.reason) + (p.watch ? ' · ' + esc(p.watch) : '') + (p.openCase ? ' · open recovery case on file' : '') + '</div>' + planHtml(p.plan) + '<div class="meta">Success: ' + esc(p.outcome) + '</div></article>';
+    }).join('') + '</details>' +
+      '<details><summary><b>Total Expert enrollment · ' + te.length + '</b></summary><p class="meta">New Realtor meetings in the last 90 days with no Total Expert enrollment recorded afterward. Enroll, then log it in the RM Tracker.</p><div class="rmsWrap"><table class="rmsGrid"><thead><tr><th>Agent</th><th>Owner</th><th>Meeting held</th><th>Enrollment</th></tr></thead><tbody>' +
+      te.map(function (r) { return '<tr><td data-l="Agent">' + esc(r.agent) + '</td><td data-l="Owner">' + esc(r.owner) + '</td><td data-l="Meeting">' + fmt(r.newMeeting) + '</td><td data-l="Enrollment" class="c-30">Not recorded</td></tr>'; }).join('') + '</tbody></table></div></details>' +
+      '<details><summary><b>Ownership safeguards</b></summary>' +
+      (m.jordanActive.length ? '<div class="warn">' + m.jordanActive.length + ' active assignment(s) still list Jordan: ' + esc(m.jordanActive.join(', ')) + '</div>' : '<div class="ok">Jordan Johnston has no active LP assignments; his history is preserved.</div>') +
+      (m.amandaDirectorExceptions.length ? '<div class="warn">' + m.amandaDirectorExceptions.length + ' Channel/A/B relationship(s) list Amanda as RM; shown under Nyny here: ' + esc(m.amandaDirectorExceptions.map(function (e) { return e.agent + ' (' + e.tier + ')'; }).join(', ')) + '</div>' : '<div class="ok">No Channel/A/B relationships are assigned to Amanda.</div>') + '</details>';
+  }
 
   function render() {
     var host = doc.getElementById('rmSyncBody'), m = state.model;
     if (!host || !m) return;
-    var rows = m.rows.filter(function (r) { return !state.owner || r.rm === state.owner; });
-    var s = summary({ rows: rows }), f = FILTERS[state.filter] || FILTERS.all;
-    var list = rows.filter(f[1]);
-    var plans = recoveryPlans({ rows: rows, today: m.today });
-    var te = rows.filter(FILTERS.teOpen[1]);
-    var html = '<div class="rmsBar"><label>Owner <select id="rmsOwner"><option value="">Everyone</option>' +
-      ['Nyny', 'Amanda', 'Unassigned'].map(function (o) { return '<option' + (state.owner === o ? ' selected' : '') + '>' + o + '</option>'; }).join('') +
-      '</select></label><button type="button" class="primary" id="rmsExcel">Download Excel report</button><button type="button" id="rmsRefresh">Refresh</button><span id="rmsStatus" role="status"></span></div>';
-    html += '<h3>Business planning · 2027 season</h3><div class="rmsTiles">' +
-      tile('bpCompleted', 'Completed', s.bpCompleted, 'g', 'since ' + fmt(PLANNING_SEASON_START)) +
-      tile('bpScheduled', 'Scheduled', s.bpScheduled, 'y', 'next meeting on file') +
-      tile('bpNot', 'Not scheduled', s.bpNot, 'r', 'needs a planning meeting') + '</div>';
-    html += '<h3>Relationship activity</h3><div class="rmsTiles">' +
-      tile('all', 'Active relationships', s.total, '', 'current ownership') +
-      tile('d30', 'Inactive 31–60 days', s.d30, 'y', 'no meaningful contact') +
-      tile('d60', 'Inactive 60+ days', s.d60 + s.none, 'r', s.none + ' with no contact on record') +
-      tile('refsDown', 'Referrals down', s.refsDown, '', 'last 60 vs prior 60 · watch only') +
-      tile('teOpen', 'Total Expert not recorded', s.teOpen, 'y', 'new Realtor meetings · 90 days') + '</div>';
-    html += '<p style="font-size:12px;color:#667085">Inactivity counts meaningful RM activity with an outcome and LP calls. Slower production alone is never treated as a confirmed risk. The 90-day reactivation workflow is unchanged.</p>';
-    html += '<details open><summary>' + esc(f[0]) + ' · ' + list.length + '</summary><div class="rmsWrap"><table class="rmsTable"><thead><tr><th>Agent</th><th>Tier</th><th>Owner</th><th>LP</th><th>Last meaningful contact</th><th>Business planning</th><th>Referrals 30d (prior)</th><th>Referrals 60d (prior)</th></tr></thead><tbody>' +
-      list.map(function (r) {
-        return '<tr><td data-l="Agent"><a href="#" data-view-agent="' + esc(r.agent) + '">' + esc(r.agent) + '</a></td><td data-l="Tier">' + esc(r.tier) + '</td><td data-l="Owner">' + esc(r.rm) + '</td><td data-l="LP">' + esc(r.lp) +
-          '</td><td data-l="Last contact" class="' + inactCls(r.bucket) + '">' + (r.lastTouch ? fmt(r.lastTouch) + ' (' + r.days + 'd)' : 'None on record') +
-          '</td><td data-l="Business planning" class="' + planCls(r.planning) + '">' + r.planning + (r.planningDate ? ' · ' + fmt(r.planningDate) : '') +
-          '</td><td data-l="Referrals 30d">' + r.refs.r30 + ' (' + r.refs.p30 + ')</td><td data-l="Referrals 60d">' + r.refs.r60 + ' (' + r.refs.p60 + ')</td></tr>';
-      }).join('') + '</tbody></table></div></details>';
-    html += '<details><summary>Relationship recovery worklist · ' + plans.length + '</summary><div class="rmsWrap"><table class="rmsTable"><thead><tr><th>Agent</th><th>Owner</th><th>Priority</th><th>Why</th><th>Deadline</th><th>Measurable outcome</th></tr></thead><tbody>' +
-      plans.map(function (p) {
-        return '<tr><td data-l="Agent">' + esc(p.agent) + ' <small>' + esc(p.tier) + '</small></td><td data-l="Owner">' + esc(p.owner) + '</td><td data-l="Priority" class="' + (p.priority === 'High' ? 'r' : 'y') + '">' + p.priority +
-          '</td><td data-l="Why">' + esc(p.reason) + (p.watch ? '<br><small>' + esc(p.watch) + '</small>' : '') + (p.openCase ? '<br><small>Open recovery case on file</small>' : '') +
-          '</td><td data-l="Deadline">' + fmt(p.deadline) + '</td><td data-l="Outcome"><small>' + esc(p.outcome) + '</small></td></tr>';
-      }).join('') + '</tbody></table></div></details>';
-    html += '<details><summary>Total Expert enrollment worklist · ' + te.length + '</summary><p style="font-size:12px;color:#667085">New Realtor meetings in the last 90 days with no Total Expert enrollment recorded afterward. Confirm enrollment in Total Expert, then log it in the RM Tracker.</p><div class="rmsWrap"><table class="rmsTable"><thead><tr><th>Agent</th><th>Owner</th><th>Meeting held</th><th>Enrollment</th></tr></thead><tbody>' +
-      te.map(function (r) { return '<tr><td data-l="Agent">' + esc(r.agent) + '</td><td data-l="Owner">' + esc(r.rm) + '</td><td data-l="Meeting">' + fmt(r.newMeeting) + '</td><td data-l="Enrollment" class="y">Not recorded</td></tr>'; }).join('') + '</tbody></table></div></details>';
-    html += '<details><summary>Ownership safeguards</summary>' +
-      (m.jordanActive.length ? '<div class="warn">' + m.jordanActive.length + ' active assignment(s) still list Jordan: ' + esc(m.jordanActive.join(', ')) + '</div>' : '<div class="ok">Jordan Johnston has no active LP assignments. His historical calls remain attributed to him.</div>') +
-      (m.amandaDirectorExceptions.length ? '<div class="warn">' + m.amandaDirectorExceptions.length + ' Director-tier (Channel/A/B) relationship(s) list Amanda as RM. They are routed to Nyny in this worklist; confirm the owner in Admin: ' +
-        esc(m.amandaDirectorExceptions.map(function (e) { return e.agent + ' (' + e.tier + ')'; }).join(', ')) + '</div>' : '<div class="ok">No Director-tier relationships are assigned to Amanda.</div>') + '</details>';
+    var rows = scoped(), s = summary({ rows: rows });
+    var tabs = [['planning', 'Business planning'], ['performance', 'Agent performance'], ['arsenal', 'Arsenal'], ['worklists', 'Worklists']];
+    var html = '<div class="rmsTabs" role="tablist">' + tabs.map(function (t) { return '<button type="button" role="tab" data-rms-tab="' + t[0] + '" aria-selected="' + (state.tab === t[0]) + '">' + t[1] + '</button>'; }).join('') + '</div>';
+    if (state.tab !== 'arsenal') {
+      html += '<div class="rmsBar"><select id="rmsOwner" aria-label="Owner"><option value="">All owners</option>' + ['Nyny', 'Amanda'].map(function (o) { return '<option' + (state.owner === o ? ' selected' : '') + '>' + o + '</option>'; }).join('') +
+        '</select><select id="rmsTier" aria-label="Tier"><option value="">All tiers</option>' + ['Channel', 'A', 'B', 'C', '—'].map(function (o) { return '<option' + (state.tier === o ? ' selected' : '') + '>' + o + '</option>'; }).join('') +
+        '</select><input id="rmsSearch" type="search" placeholder="Find agent" aria-label="Find agent" value="' + esc(state.q) + '"><button type="button" id="rmsRefresh">Refresh</button><span class="meta">Live · ' + fmt(m.today) + '</span></div>';
+    }
+    html += '<div id="rmsTabBody">' + (state.tab === 'planning' ? planningTab(rows, s) : state.tab === 'performance' ? performanceTab(rows, s) : state.tab === 'arsenal' ? arsenalTab() : worklistsTab(rows)) + '</div>';
     host.innerHTML = html;
-  }
-
-  function loadExcelJs() {
-    if (global.ExcelJS) return Promise.resolve(global.ExcelJS);
-    return new Promise(function (ok, fail) {
-      var s = doc.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js';
-      s.onload = function () { global.ExcelJS ? ok(global.ExcelJS) : fail(new Error('Excel library unavailable')); }; s.onerror = function () { fail(new Error('Excel library unavailable')); };
-      doc.head.appendChild(s);
-    });
-  }
-  var FILL = { g: 'FFE8F6EE', y: 'FFFFF6DF', r: 'FFFDECEB', h: 'FF4A2F6E' };
-  function sheet(wb, name, cols, data, colorFn) {
-    var ws = wb.addWorksheet(name, { views: [{ state: 'frozen', ySplit: 1 }] });
-    ws.columns = cols.map(function (c) { return { header: c[0], key: c[1], width: c[2] || 18 }; });
-    ws.getRow(1).eachCell(function (c) { c.font = { bold: true, color: { argb: 'FFFFFFFF' } }; c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: FILL.h } }; });
-    data.forEach(function (d) {
-      var row = ws.addRow(d);
-      if (colorFn) colorFn(d, row);
-    });
-    ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: cols.length } };
-    return ws;
-  }
-  function paint(cell, cls) { cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: FILL[cls] } }; }
-
-  function exportExcel() {
-    var m = state.model, status = doc.getElementById('rmsStatus');
-    if (!m) return;
-    status.textContent = 'Building report…';
-    loadExcelJs().then(function (ExcelJS) {
-      var wb = new ExcelJS.Workbook(), s = summary(m), plans = recoveryPlans(m);
-      wb.creator = 'Director Hub · RM Sync';
-      sheet(wb, 'Summary', [['Measure', 'k', 40], ['Count', 'v', 12]], [
-        { k: 'Report date', v: m.today }, { k: 'Active relationships', v: s.total },
-        { k: 'Business planning completed (since ' + PLANNING_SEASON_START + ')', v: s.bpCompleted },
-        { k: 'Business planning scheduled', v: s.bpScheduled }, { k: 'Business planning not scheduled', v: s.bpNot },
-        { k: 'Inactive 31–60 days', v: s.d30 }, { k: 'Inactive 60+ days (incl. none on record)', v: s.d60 + s.none },
-        { k: 'Referrals down vs prior 60 days (watch only)', v: s.refsDown }, { k: 'Total Expert enrollment not recorded', v: s.teOpen }
-      ]);
-      sheet(wb, 'Business Planning', [['Agent', 'agent', 28], ['Tier', 'tier', 8], ['Owner', 'rm', 12], ['LP', 'lp', 12], ['Status', 'planning', 16], ['Date', 'planningDate', 14], ['Last meaningful contact', 'lastTouch', 20]],
-        m.rows, function (d, row) { paint(row.getCell(5), planCls(d.planning)); });
-      sheet(wb, 'Inactivity 30-60', [['Agent', 'agent', 28], ['Tier', 'tier', 8], ['Owner', 'rm', 12], ['Last meaningful contact', 'lastTouch', 20], ['Days', 'days', 8], ['Bucket', 'b', 16]],
-        m.rows.filter(function (r) { return r.bucket !== 'current'; }).map(function (r) { return Object.assign({}, r, { b: r.bucket === '30' ? '31–60 days' : r.bucket === '60' ? '60+ days' : 'None on record' }); }),
-        function (d, row) { paint(row.getCell(6), inactCls(d.bucket)); });
-      sheet(wb, 'Referral Trends', [['Agent', 'agent', 28], ['Tier', 'tier', 8], ['Owner', 'rm', 12], ['Last 30', 'a', 9], ['Prior 30', 'b', 9], ['Last 60', 'c', 9], ['Prior 60', 'd', 9], ['Trend', 'trend', 10]],
-        m.rows.map(function (r) { return Object.assign({}, r, { a: r.refs.r30, b: r.refs.p30, c: r.refs.r60, d: r.refs.p60 }); }),
-        function (d, row) { if (d.trend === 'Up') paint(row.getCell(8), 'g'); if (d.trend === 'Down') paint(row.getCell(8), 'y'); });
-      sheet(wb, 'Recovery Plans', [['Agent', 'agent', 28], ['Tier', 'tier', 8], ['Owner', 'owner', 12], ['Priority', 'priority', 10], ['Why', 'reason', 34], ['Watch', 'watch', 34], ['Deadline', 'deadline', 12], ['Measurable outcome', 'outcome', 70]],
-        plans, function (d, row) { paint(row.getCell(4), d.priority === 'High' ? 'r' : 'y'); });
-      sheet(wb, 'Total Expert', [['Agent', 'agent', 28], ['Owner', 'rm', 12], ['Meeting held', 'newMeeting', 14], ['Enrollment', 'e', 16]],
-        m.rows.filter(FILTERS.teOpen[1]).map(function (r) { return Object.assign({}, r, { e: 'Not recorded' }); }));
-      return wb.xlsx.writeBuffer();
-    }).then(function (buf) {
-      var a = doc.createElement('a');
-      a.href = URL.createObjectURL(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
-      a.download = 'RM Sync Business Planning ' + m.today + '.xlsx'; doc.body.appendChild(a); a.click(); a.remove();
-      status.textContent = 'Report downloaded.';
-    }).catch(function (e) { status.textContent = 'Could not build the report: ' + e.message; });
   }
 
   function refresh() {
@@ -301,19 +374,28 @@
       '<div class="viewHead"><h2>RM Sync · Leadership</h2><button class="backBtn" data-view="overview">← Overview</button></div><div id="rmSyncBody"></div>');
     main.appendChild(section);
     var btn = el('button', { 'data-view': 'rm-sync', type: 'button' }, 'RM Sync'); nav.appendChild(btn);
-    var loaded = false;
+    var loaded = false, searchTimer;
     function ensure() { if (!loaded) { loaded = true; refresh(); } }
     section.addEventListener('click', function (e) {
-      var t = e.target.closest('[data-rms-filter]');
-      if (t) { state.filter = state.filter === t.dataset.rmsFilter ? 'all' : t.dataset.rmsFilter; render(); var d = section.querySelector('details'); if (d) d.open = true; return; }
-      if (e.target.closest('#rmsExcel')) return exportExcel();
+      var t = e.target.closest('[data-rms-tab]');
+      if (t) { state.tab = t.dataset.rmsTab; state.filter = 'all'; return render(); }
+      var f = e.target.closest('[data-rms-filter]');
+      if (f) { state.filter = state.filter === f.dataset.rmsFilter ? 'all' : f.dataset.rmsFilter; return render(); }
+      var s = e.target.closest('[data-rms-sort]');
+      if (s) { var k = s.dataset.rmsSort; state.dir = state.sort === k ? -state.dir : 1; state.sort = k; return render(); }
       if (e.target.closest('#rmsRefresh')) { state.model = null; return refresh(); }
     });
-    section.addEventListener('change', function (e) { if (e.target.id === 'rmsOwner') { state.owner = e.target.value; render(); } });
+    section.addEventListener('change', function (e) {
+      if (e.target.id === 'rmsOwner') { state.owner = e.target.value; render(); }
+      if (e.target.id === 'rmsTier') { state.tier = e.target.value; render(); }
+    });
+    section.addEventListener('input', function (e) {
+      if (e.target.id !== 'rmsSearch') return;
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(function () { state.q = e.target.value; render(); var i = doc.getElementById('rmsSearch'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 250);
+    });
     btn.addEventListener('click', ensure);
     if (location.hash === '#rm-sync') { ensure(); setTimeout(function () { if (typeof showView === 'function') showView('rm-sync'); }, 0); }
-    global.addEventListener('hashchange', function () { if (location.hash === '#rm-sync') ensure(); });
-    // Keep the nav label even when later scripts relabel buttons.
     new MutationObserver(function () { if (btn.textContent !== 'RM Sync') btn.textContent = 'RM Sync'; }).observe(btn, { childList: true, characterData: true, subtree: true });
   }
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', function () { setTimeout(mount, 0); });
