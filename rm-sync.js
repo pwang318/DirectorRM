@@ -228,12 +228,12 @@
     '#view-rm-sync td.status{font-weight:650}#view-rm-sync tr.st-Completed td.status{color:var(--g2)}#view-rm-sync tr.st-Scheduled td.status{color:var(--y2)}' +
     '#view-rm-sync td.c-current{color:var(--g2)}#view-rm-sync td.c-30{background:var(--y)!important;color:var(--y2)}#view-rm-sync td.c-60,#view-rm-sync td.c-none{background:var(--r)!important;color:var(--r2)}' +
     '#view-rm-sync .up{color:var(--g2);font-weight:650}#view-rm-sync .down{color:var(--r2);font-weight:650}' +
-    '#view-rm-sync .card{border:1px solid #e4dcef;border-left:6px solid #c9bedb;border-radius:12px;background:#fff;padding:12px 14px;margin:10px 0}' +
-    '#view-rm-sync .card.risk{border-left-color:var(--r2)}#view-rm-sync .card.slow{border-left-color:#d39b00}' +
-    '#view-rm-sync .card h4{margin:0 0 4px;font-size:15px}#view-rm-sync .meta{font-size:12px;color:#555f6d}' +
-    '#view-rm-sync .pill{display:inline-block;border-radius:999px;padding:2px 8px;font-size:11px;font-weight:650;margin-right:6px}' +
-    '#view-rm-sync .pill.risk{background:var(--r);color:var(--r2)}#view-rm-sync .pill.slow{background:var(--y);color:var(--y2)}' +
-    '#view-rm-sync ol.plan{margin:8px 0 0 18px;padding:0}#view-rm-sync ol.plan li{margin:6px 0;font-size:13px}#view-rm-sync ol.plan small{color:#555f6d}' +
+    '#view-rm-sync .rmsCard{border:1px solid #e4dcef;border-left:6px solid #c9bedb;border-radius:12px;background:#fff;color:#1f2733;padding:12px 14px;margin:10px 0;font-size:14px}' +
+    '#view-rm-sync .rmsCard *{color:inherit;font-size:inherit}#view-rm-sync .rmsCard.rmsRisk{border-left-color:var(--r2)}#view-rm-sync .rmsCard.rmsSlow{border-left-color:#d39b00}' +
+    '#view-rm-sync .rmsCard h4{margin:0 0 4px;font-size:15px;font-weight:700}#view-rm-sync .rmsMeta,#view-rm-sync .rmsCard .rmsMeta,#view-rm-sync .rmsPlan small{font-size:12px;color:#555f6d}' +
+    '#view-rm-sync .rmsPill{display:inline-block;border-radius:999px;padding:2px 8px;font-size:11px;font-weight:650;margin-right:6px}' +
+    '#view-rm-sync .rmsCard .rmsPill.rmsRisk{background:var(--r);color:var(--r2);font-size:11px}#view-rm-sync .rmsCard .rmsPill.rmsSlow{background:var(--y);color:var(--y2);font-size:11px}' +
+    '#view-rm-sync ol.rmsPlan{margin:8px 0 0 18px;padding:0}#view-rm-sync .rmsCard ol.rmsPlan li{margin:6px 0;font-size:13px}#view-rm-sync .rmsCard ol.rmsPlan small{font-size:12px;color:#555f6d}' +
     '#view-rm-sync .warn{border-left:4px solid var(--r2);padding:8px 12px;background:var(--r);margin:8px 0;border-radius:6px}' +
     '#view-rm-sync .ok{border-left:4px solid var(--g2);padding:8px 12px;background:var(--g);margin:8px 0;border-radius:6px}' +
     '#view-rm-sync .draft{display:inline-block;background:var(--y);color:var(--y2);border-radius:6px;padding:2px 8px;font-size:12px;font-weight:650}' +
@@ -289,7 +289,7 @@
       tile('d60', 'Inactive 60+ days', s.d60 + s.none, 'r', s.none + ' none on record') +
       tile('teOpen', 'Total Expert not recorded', s.teOpen, 'y', 'meetings in 90 days') + '</div>' +
       '<p class="legend"><span class="g">Completed</span><span class="y">Scheduled / 31–60 days</span><span class="r">Not scheduled / 60+ days</span> · Select a column header to sort.</p>' +
-      '<p class="meta">' + list.length + ' of ' + rows.length + ' · ' + esc(FILTER_LABEL[state.filter]) + '. Log a held session as “Business Planning” in the RM Tracker and set the profile’s next meeting date to show it as scheduled.</p>' +
+      '<p class="rmsMeta">' + list.length + ' of ' + rows.length + ' · ' + esc(FILTER_LABEL[state.filter]) + '. Log a held session as “Business Planning” in the RM Tracker and set the profile’s next meeting date to show it as scheduled.</p>' +
       '<div class="rmsWrap"><table class="rmsGrid" id="rmsPlanningGrid"><thead><tr>' + th('agent', 'Agent') + th('tier', 'Tier') + th('owner', 'Owner') + th('lp', 'LP') + th('status', 'Planning') + th('date', 'Date') + th('contact', 'Last contact') + th('closes', 'Closes (PBI)') + th('refs', 'Referrals 60d vs prior') + '</tr></thead><tbody>' +
       list.map(function (r) {
         return '<tr class="st-' + r.planning.split(' ')[0] + '"><td data-l="Agent"><b>' + esc(r.agent) + '</b></td><td data-l="Tier">' + esc(r.tier) + '</td><td data-l="Owner">' + esc(r.owner) + '</td><td data-l="LP">' + esc(r.lp) +
@@ -300,7 +300,7 @@
   }
 
   function planHtml(plan) {
-    return '<ol class="plan">' + plan.map(function (p) {
+    return '<ol class="rmsPlan">' + plan.map(function (p) {
       return '<li><b>' + esc(p.name) + '</b> · ' + esc(p.owner) + ' by ' + fmt(p.due) + '<br>' + esc(p.steps) + '<br><small>Success: ' + esc(p.measure) + '</small></li>';
     }).join('') + '</ol>';
   }
@@ -311,11 +311,11 @@
     return '<div class="rmsTiles">' + tile('atRisk', 'At risk', s.atRisk, 'r', 'slowed and no recent contact') +
       tile('slowed', 'Slowed', s.slowed, 'y', 'production down, still in contact') +
       '<div class="rmsTile g"><small>Growing</small><b>' + s.growing + '</b><small>referrals up vs prior 60 days</small></div></div>' +
-      '<p class="meta">Slowed = Velocify referrals down vs the prior 60 days, or no new Power BI lead in 60+ days after business in the past year. Slower production alone is labelled “Slowed”; it is “At risk” only when there has also been no meaningful contact for 30+ days. Renewed business counts only from new Velocify referrals or Power BI production.</p>' +
+      '<p class="rmsMeta">Slowed = Velocify referrals down vs the prior 60 days, or no new Power BI lead in 60+ days after business in the past year. Slower production alone is labelled “Slowed”; it is “At risk” only when there has also been no meaningful contact for 30+ days. Renewed business counts only from new Velocify referrals or Power BI production.</p>' +
       (list.length ? list.map(function (r) {
         var risk = r.perf.status === 'At risk';
-        return '<article class="card ' + (risk ? 'risk' : 'slow') + '"><h4><span class="pill ' + (risk ? 'risk' : 'slow') + '">' + r.perf.status + '</span>' + esc(r.agent) + '</h4>' +
-          '<div class="meta">' + esc(r.tier) + ' · Owner ' + esc(r.owner) + ' · LP ' + esc(r.lp) + ' · Past year (Power BI): ' + r.closes + ' closes, ' + r.leadsYear + ' leads · Last close ' + fmt(r.lastClose) +
+        return '<article class="rmsCard ' + (risk ? 'rmsRisk' : 'rmsSlow') + '"><h4><span class="rmsPill ' + (risk ? 'rmsRisk' : 'rmsSlow') + '">' + r.perf.status + '</span>' + esc(r.agent) + '</h4>' +
+          '<div class="rmsMeta">' + esc(r.tier) + ' · Owner ' + esc(r.owner) + ' · LP ' + esc(r.lp) + ' · Past year (Power BI): ' + r.closes + ' closes, ' + r.leadsYear + ' leads · Last close ' + fmt(r.lastClose) +
           ' · Last contact ' + (r.lastTouch ? fmt(r.lastTouch) + ' (' + r.days + 'd)' : 'none on record') + ' · Referrals 30d ' + r.refs.r30 + ' (prior ' + r.refs.p30 + '), 60d ' + r.refs.r60 + ' (prior ' + r.refs.p60 + ')</div>' +
           '<div style="margin-top:6px"><b>Why:</b> ' + esc(r.perf.reasons.join('; ')) + '</div><div style="margin-top:6px"><b>Re-engagement plan</b></div>' + planHtml(r.plan) + '</article>';
       }).join('') : '<p>No slowed agents in this view.</p>');
@@ -328,15 +328,15 @@
       '<div class="rmsWrap"><table class="rmsGrid"><thead><tr><th>#</th><th>Strategy</th><th>When to use</th><th>Steps</th><th>Success measure</th><th>In plans now</th></tr></thead><tbody>' +
       global.RmArsenal.ARSENAL.map(function (s) {
         return '<tr><td data-l="#">' + s.id + '</td><td data-l="Strategy"><b>' + esc(s.name) + '</b></td><td data-l="When">' + esc(s.when) + '</td><td data-l="Steps">' + esc(s.steps) + '</td><td data-l="Success">' + esc(s.measure) + '</td><td data-l="In plans">' + (counts[s.id] || 0) + '</td></tr>';
-      }).join('') + '</tbody></table></div><p class="meta">Compliance: nothing of value is given in exchange for referrals; co-marketing and events are compliance-approved with costs shared by fair share; no rate or approval promises.</p>';
+      }).join('') + '</tbody></table></div><p class="rmsMeta">Compliance: nothing of value is given in exchange for referrals; co-marketing and events are compliance-approved with costs shared by fair share; no rate or approval promises.</p>';
   }
 
   function worklistsTab(rows) {
     var plans = recoveryPlans({ rows: rows, today: state.model.today }), te = rows.filter(FILTERS.teOpen), m = state.model;
     return '<details open><summary><b>Relationship recovery · ' + plans.length + '</b></summary>' + plans.map(function (p) {
-      return '<article class="card ' + (p.priority === 'High' ? 'risk' : 'slow') + '"><h4><span class="pill ' + (p.priority === 'High' ? 'risk' : 'slow') + '">' + p.priority + '</span>' + esc(p.agent) + ' <small>' + esc(p.tier) + '</small></h4><div class="meta">Owner ' + esc(p.owner) + ' · Contact due by ' + fmt(p.deadline) + ' · ' + esc(p.reason) + (p.watch ? ' · ' + esc(p.watch) : '') + (p.openCase ? ' · open recovery case on file' : '') + '</div>' + planHtml(p.plan) + '<div class="meta">Success: ' + esc(p.outcome) + '</div></article>';
+      return '<article class="rmsCard ' + (p.priority === 'High' ? 'rmsRisk' : 'rmsSlow') + '"><h4><span class="rmsPill ' + (p.priority === 'High' ? 'rmsRisk' : 'rmsSlow') + '">' + p.priority + '</span>' + esc(p.agent) + ' <small>' + esc(p.tier) + '</small></h4><div class="rmsMeta">Owner ' + esc(p.owner) + ' · Contact due by ' + fmt(p.deadline) + ' · ' + esc(p.reason) + (p.watch ? ' · ' + esc(p.watch) : '') + (p.openCase ? ' · open recovery case on file' : '') + '</div>' + planHtml(p.plan) + '<div class="rmsMeta">Success: ' + esc(p.outcome) + '</div></article>';
     }).join('') + '</details>' +
-      '<details><summary><b>Total Expert enrollment · ' + te.length + '</b></summary><p class="meta">New Realtor meetings in the last 90 days with no Total Expert enrollment recorded afterward. Enroll, then log it in the RM Tracker.</p><div class="rmsWrap"><table class="rmsGrid"><thead><tr><th>Agent</th><th>Owner</th><th>Meeting held</th><th>Enrollment</th></tr></thead><tbody>' +
+      '<details><summary><b>Total Expert enrollment · ' + te.length + '</b></summary><p class="rmsMeta">New Realtor meetings in the last 90 days with no Total Expert enrollment recorded afterward. Enroll, then log it in the RM Tracker.</p><div class="rmsWrap"><table class="rmsGrid"><thead><tr><th>Agent</th><th>Owner</th><th>Meeting held</th><th>Enrollment</th></tr></thead><tbody>' +
       te.map(function (r) { return '<tr><td data-l="Agent">' + esc(r.agent) + '</td><td data-l="Owner">' + esc(r.owner) + '</td><td data-l="Meeting">' + fmt(r.newMeeting) + '</td><td data-l="Enrollment" class="c-30">Not recorded</td></tr>'; }).join('') + '</tbody></table></div></details>' +
       '<details><summary><b>Ownership safeguards</b></summary>' +
       (m.jordanActive.length ? '<div class="warn">' + m.jordanActive.length + ' active assignment(s) still list Jordan: ' + esc(m.jordanActive.join(', ')) + '</div>' : '<div class="ok">Jordan Johnston has no active LP assignments; his history is preserved.</div>') +
@@ -352,7 +352,7 @@
     if (state.tab !== 'arsenal') {
       html += '<div class="rmsBar"><select id="rmsOwner" aria-label="Owner"><option value="">All owners</option>' + ['Nyny', 'Amanda'].map(function (o) { return '<option' + (state.owner === o ? ' selected' : '') + '>' + o + '</option>'; }).join('') +
         '</select><select id="rmsTier" aria-label="Tier"><option value="">All tiers</option>' + ['Channel', 'A', 'B', 'C', '—'].map(function (o) { return '<option' + (state.tier === o ? ' selected' : '') + '>' + o + '</option>'; }).join('') +
-        '</select><input id="rmsSearch" type="search" placeholder="Find agent" aria-label="Find agent" value="' + esc(state.q) + '"><button type="button" id="rmsRefresh">Refresh</button><span class="meta">Live · ' + fmt(m.today) + '</span></div>';
+        '</select><input id="rmsSearch" type="search" placeholder="Find agent" aria-label="Find agent" value="' + esc(state.q) + '"><button type="button" id="rmsRefresh">Refresh</button><span class="rmsMeta">Live · ' + fmt(m.today) + '</span></div>';
     }
     html += '<div id="rmsTabBody">' + (state.tab === 'planning' ? planningTab(rows, s) : state.tab === 'performance' ? performanceTab(rows, s) : state.tab === 'arsenal' ? arsenalTab() : worklistsTab(rows)) + '</div>';
     host.innerHTML = html;
