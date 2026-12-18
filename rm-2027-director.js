@@ -43,7 +43,7 @@
   }
   function render() {
     var host = doc.getElementById('rm27dBody'); if (!host) return;
-    if (S.err) { host.innerHTML = '<div class="warn">Could not load live data (' + esc(S.err) + '). Nothing shown is a real zero. <button type="button" data-r27="reload">Retry</button></div>'; return; }
+    if (S.err) { host.innerHTML = '<div class="warn">Could not load live data (' + esc(S.err) + '). <button type="button" data-r27="reload">Retry</button></div>'; return; }
     if (!S.data) { host.innerHTML = '<p>Loading live relationship data…</p>'; return; }
     var d = S.data, t = today(), open = d.actions.filter(function (a) { return a.status === 'open' || a.status === 'in_progress'; });
     var mine = open.filter(function (a) { return a.owner === 'Nyny'; }), overdue = open.filter(function (a) { return a.due_date < t; });
@@ -68,7 +68,7 @@
     }
     if (tab === 'cases') body = '<h3>Emergency</h3>' + caseTable(em) + '<h3>Critical</h3>' + caseTable(cr);
     else if (tab === 'approve') body = '<h3>Emergency cases awaiting your approval</h3><p class="meta">Approve once a recovery or long-term relationship strategy is documented.</p>' + caseTable(needApproval);
-    else if (tab === 'review') body = '<h3>Weekly internal reviews due</h3><p class="meta">Internal progress review — not a weekly call to the Realtor.</p>' + caseTable(reviewDue);
+    else if (tab === 'review') body = '<h3>Weekly internal reviews due</h3>' + caseTable(reviewDue);
     else if (tab === 'mine') body = '<h3>Director-owned actions</h3>' + actionList(mine);
     else if (tab === 'overdue') body = '<h3>Overdue commitments and actions</h3>' + actionList(overdue);
     else if (tab === 'planning') {
@@ -77,7 +77,7 @@
         '<div class="r27tw"><table class="r27t"><thead><tr><th>Agent</th><th>Status</th><th>Date</th><th>Goals</th><th>Growth opportunities</th><th>Next action</th><th>Owner</th></tr></thead><tbody>' +
         d.plans.filter(function (p) { return p.status !== 'not_approached'; }).map(function (p) { var s = d.byKey[p.agent_key] || {}; return '<tr><td>' + esc(nm(s.display_name || p.agent_name || p.agent_key)) + '</td><td>' + esc(PLAN[p.status]) + '</td><td>' + esc(fmt(p.completed_on || p.scheduled_for || p.invited_on)) + '</td><td>' + esc(p.business_goals || '') + '</td><td>' + esc(p.growth_opportunities || '') + '</td><td>' + esc(p.next_action || '') + '</td><td>' + esc(p.owner || '') + '</td></tr>'; }).join('') + '</tbody></table></div>';
     } else if (tab === 'react') {
-      body = '<h3>Verified reactivations this month</h3><p class="meta">A new verified referral after 90+ days without one. Conversations alone never count.</p>' + (react.length ? react.map(function (x) { return '<p>' + esc(nm(x.s.display_name || x.s.agent_name)) + ' — referral ' + esc(fmt(x.date)) + ' after ' + x.gap + ' days</p>'; }).join('') : '<p class="meta">None yet this month.</p>') +
+      body = '<h3>Verified reactivations this month</h3><p class="meta">A new referral after 90+ days without one.</p>' + (react.length ? react.map(function (x) { return '<p>' + esc(nm(x.s.display_name || x.s.agent_name)) + ' — referral ' + esc(fmt(x.date)) + ' after ' + x.gap + ' days</p>'; }).join('') : '<p class="meta">None yet this month.</p>') +
         '<h3>Realtor feedback (latest)</h3>' + (d.outreach.filter(function (o) { return o.learned; }).slice(0, 15).map(function (o) { return '<p><b>' + esc(nm(o.agent_name)) + '</b> · ' + esc(fmt(o.created_at)) + ' · ' + esc(o.outcome) + '<br>' + esc(o.learned) + '</p>'; }).join('') || '<p class="meta">No feedback captured yet.</p>') +
         '<h3>Growth opportunities</h3>' + (d.plans.filter(function (p) { return p.growth_opportunities; }).map(function (p) { return '<p><b>' + esc(nm(p.agent_name)) + '</b> — ' + esc(p.growth_opportunities) + '</p>'; }).join('') || '<p class="meta">None documented yet.</p>') +
         '<h3>Historical relationship performance (monthly snapshots)</h3>' + (d.snaps.length ? '<div class="r27tw"><table class="r27t"><thead><tr><th>Month</th><th>Active partners</th><th>Referred leads</th><th>Critical</th><th>Emergency</th><th>Plans completed</th></tr></thead><tbody>' + d.snaps.map(function (x) { var m = x.metrics || {}, r = m.risk || {}; return '<tr><td>' + esc(String(x.month).slice(0, 7)) + '</td><td>' + esc(m.active_partners) + '</td><td>' + esc(m.referred_leads_mtd) + '</td><td>' + esc(r.critical) + '</td><td>' + esc(r.emergency) + '</td><td>' + esc(m.business_plans_completed) + '</td></tr>'; }).join('') + '</tbody></table></div>' : '<p class="meta">Snapshots begin December 2026.</p>');
