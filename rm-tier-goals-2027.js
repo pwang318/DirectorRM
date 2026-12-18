@@ -63,6 +63,7 @@
   function opportunities(rows, pipeByKey) {
     const out = [];
     (rows || []).forEach(r => {
+      if (r.do_not_contact || /strategic|builder|title/i.test(r.relationship_type || '')) return; // counted in tiers, never targeted for outreach
       const p = (pipeByKey && pipeByKey.get(r.agent_key)) || {}, t = r.tier || tierOf(r.closes), nt = nextTier(t), c = Number(r.closes) || 0;
       const need = nt ? cutFor(nt) - c : null, contracts = Number(p.active_contracts) || 0, pre = Number(p.preapproved) || 0, exp60 = Number(p.expiring_60) || 0;
       if (nt && need > 0 && contracts >= need) out.push({ type: 'promote_contract', label: 'Active contract could move to ' + nt, row: r, tier: t, closes: c, needed: need, target: nt, pipe: p, score: 100 - need * 10 + (Number(p.closing_this_month) || 0) * 5 });
