@@ -34,5 +34,17 @@ const gr=(await pool.query("select g.channel,g.a_ex_channel,g.b,g.source,(select
 check('Director goal change saves with a recorded revision',gr.channel===3&&gr.a_ex_channel===18&&gr.b===23&&gr.n>=1,JSON.stringify(gr));
 check('revision shows in the Director view',await p.$eval('#rm27dBody',e=>/Leadership revision for test/.test(e.textContent)));
 await pool.query("update rm_tier_goals set channel=2,a_ex_channel=17,b=22,source='Proposed' where month='2027-02-01'");
+
+await p.selectOption('[data-r27cm]','2027-02-01');await p.waitForTimeout(400);
+await p.fill('form[data-r27core] [name="file_starts"]','140');await p.fill('form[data-r27core] [name="preapprovals"]','40');await p.fill('form[data-r27core] [name="preapproval_contracts"]','26');
+await p.click('form[data-r27core] button[type=submit]');await p.waitForTimeout(2500);
+const cc=(await pool.query("select metric,value from rm_core_monthly_counts where month='2027-02-01' order by metric")).rows.map(r=>r.metric+'='+r.value).join(',');
+check('Director saves CORE monthly numbers',cc==='file_starts=140,preapproval_contracts=26,preapprovals=40',cc);
+await p.fill('form[data-r27std] [name="reactivations"]','4');await p.click('form[data-r27std] button[type=submit]');await p.waitForTimeout(2500);
+const sg=(await pool.query("select value from rm_retention_config where key='standards_goals'")).rows[0].value;
+check('Director sets the reactivation goal',sg.reactivations===4,JSON.stringify(sg));
+const noSess=await pool.query("select public.rm2027_set_core_counts('{\"month\":\"2027-02-01\",\"values\":{\"file_starts\":1}}')").then(()=>false,e=>/Director sign-in/.test(e.message));
+check('CORE numbers cannot be changed without Director sign-in',noSess);
+await pool.query("delete from rm_core_monthly_counts");await pool.query("update rm_retention_config set value='{\"reactivations\":null}' where key='standards_goals'");
 check('no page errors from module',!errs.some(e=>/r27|rm-2027/i.test(e)),errs.join('|').slice(0,300));
 await p.screenshot({path:'director.png'});await b.close();await pool.end();console.log(R.filter(Boolean).length+'/'+R.length+' passed');process.exit(R.every(Boolean)?0:1);})().catch(e=>{console.error(e);process.exit(2)});
