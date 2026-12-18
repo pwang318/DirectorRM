@@ -2075,6 +2075,7 @@ function directorScoredMonthLeads(shared,now,keys){
 }
 function directorMilestone(at){
  const d=at instanceof Date?at:new Date(at||Date.now()),ymd=dLocalDate(d);
+ const TG=typeof window!=='undefined'?window:globalThis;if(ymd>='2027-01-01'&&TG.RM27Tiers){const g=TG.RM27Tiers.goalFor(ymd,TG.RM27TierGoalRows);if(g)return{label:new Date(g.month+'T12:00:00Z').toLocaleDateString('en-US',{month:'short',year:'numeric',timeZone:'UTC'})+' goal',Channel:g.channel,A:g.combinedA,B:g.b,date:TG.RM27Tiers.monthEnd(g.month)};}
  const plan=CoreOperatingPlan.portfolioTarget(ymd);if(plan)return plan;
  if(ymd<='2026-09-30')return{label:'9/30 Target',Channel:2,A:14,B:21};
  if(ymd<='2026-10-31')return{label:'10/31 Target',Channel:2,A:16,B:24};
@@ -3010,6 +3011,7 @@ body:has(#view-impact.active) #directorTrackerDiagnostics,body:has(#view-executi
 <script defer src="./rm-arsenal.js?v=20261217-2"></script>
 <script defer src="./rm-sync.js?v=20261217-3"></script>
 <script defer src="./director-session-2027.js?v=20261218a"></script>
-<script defer src="./rm-2027-director.js?v=20261218-rm2027d"></script>
+<script defer src="./rm-tier-goals-2027.js?v=20261218-goals"></script>
+<script defer src="./rm-2027-director.js?v=20261218-goals"></script>
 <script defer src="./rm-language-2027.js?v=20261218-rm2027c"></script>
 </body></html>
