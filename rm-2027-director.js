@@ -7,8 +7,8 @@
 (function (global) {
   'use strict';
   var doc = global.document; if (!doc) return;
-  var CAT = { emergency: 'Emergency · 90+ days', critical: 'Critical · 60–89 days', needs_attention: 'Needs attention · 30–59', early_warning: 'Early warning' };
-  var STATUS = { action_needed: 'Action needed', outreach_underway: 'Outreach underway', recovery_plan_active: 'Recovery plan active', relationship_improving: 'Relationship improving', recovered: 'Recovered', closed_nurture: 'Closed / long-term nurture' };
+  var CAT = { emergency: 'Critical relationship recovery · 90+ days', critical: 'High-priority recovery · 60–89 days', needs_attention: 'Proactive relationship outreach · 30–59 days', early_warning: 'Unusual slowdown' };
+  var STATUS = { action_needed: 'Outreach needed', outreach_underway: 'Awaiting response', relationship_improving: 'Conversation completed', recovery_plan_active: 'Recovery plan established', recovered: 'Referral received', repeat_business_restored: 'Repeat business restored', closed_nurture: 'Long-term nurture (not lost)' };
   var PLAN = { not_approached: 'Not approached', invited: 'Invited / awaiting response', scheduled: 'Scheduled', completed: 'Completed', not_interested: 'Not interested', deferred: 'Deferred' };
   var S = { data: null, err: null, tab: 'cases' };
   function cfg() { return { url: typeof DIRECTOR_RM_URL !== 'undefined' ? DIRECTOR_RM_URL : global.DIRECTOR_RM_URL, key: typeof DIRECTOR_RM_KEY !== 'undefined' ? DIRECTOR_RM_KEY : global.DIRECTOR_RM_KEY }; }
@@ -41,6 +41,58 @@ function sess(fn) { if (!global.RM27DirectorSession) return Promise.reject(new E
     var by = {}; (S.data.refs || []).forEach(function (r) { (by[r.agent_key] = by[r.agent_key] || []).push(r.referral_date); });
     var out = []; Object.keys(by).forEach(function (k) { var d = by[k].sort(); for (var i = 1; i < d.length; i++) { if (d[i] >= from && d[i] <= to) { var gap = Math.round((Date.parse(d[i]) - Date.parse(d[i - 1])) / 864e5); if (gap >= 90) out.push({ s: S.data.byKey[k] || { agent_name: k }, date: d[i], gap: gap }); break; } } });
     return out;
+  }
+
+
+  /* ---------- Monthly tier goals (shared schedule with the RM Tracker) ---------- */
+  var T = global.RM27Tiers;
+  function goalsLoad(force) {
+    if (S.g && !force) return Promise.resolve(S.g);
+    return Promise.all([api('rm_tier_goals?select=*&order=month.asc'), all('rm2027_tier_portfolio?select=agent_key,display_name,tier,closes,owner,lp,level_mismatch,powerbi_level'),
+      api('rm_tier_month_actuals?select=*&order=month.desc&limit=60'), api('rm_tier_goal_revisions?select=*&order=revised_at.desc&limit=30')])
+      .then(function (r) { S.g = { goals: r[0] || [], rows: r[1] || [], actuals: r[2] || [], revs: r[3] || [] }; global.RM27TierGoalRows = S.g.goals; return S.g; })
+      .catch(function (e) { S.g = { err: e.message }; return S.g; });
+  }
+  function gMonth() { return S.gMonth || (today() < '2027-01-01' ? '2027-01-01' : today().slice(0, 8) + '01'); }
+  function gRows() { var sc = S.gScope || 'team', rows = (S.g && S.g.rows) || []; return sc === 'team' ? rows : rows.filter(function (r) { return r.owner === sc; }); }
+  function goalTileText() {
+    if (!T || !S.g || S.g.err || !S.g.rows) return 'Open';
+    var g = T.goalFor(gMonth(), S.g.goals), c = T.counts(S.g.rows);
+    return g ? c.combinedA + '/' + g.combinedA + ' · ' + c.B + '/' + g.b : 'Open';
+  }
+  function goalsHtml() {
+    if (!T) return '<div class="warn">Tier goal module did not load.</div>';
+    if (!S.g) { goalsLoad().then(render); return '<p>Loading tier goals…</p>'; }
+    if (S.g.err) return '<div class="warn">Could not load tier goals (' + esc(S.g.err) + '). <button type="button" data-r27="greload">Retry</button></div>';
+    var ms = gMonth(), sc = S.gScope || 'team', g = T.goalFor(ms, S.g.goals), c = T.counts(gRows());
+    var prevMs = T.addMonths(ms, -1), prev = S.g.actuals.find(function (a) { return String(a.month).slice(0, 10) === prevMs && a.scope === sc; });
+    var months = []; for (var i = 0; i < 12; i++) months.push(T.addMonths('2027-01-01', i));
+    function row(label, actual, goal, last) {
+      var rem = goal == null ? null : Math.max(0, goal - actual), pct = goal ? Math.round(actual / goal * 100) : null;
+      return '<tr><td><b>' + esc(label) + '</b></td><td>' + actual + '</td><td>' + (goal == null ? '—' : goal) + '</td><td>' + (rem == null ? '—' : rem ? rem : '<span class="r27ok">Met</span>') + '</td><td>' + (pct == null ? '—' : pct + '%') + '</td><td>' + (last == null ? '<span class="meta">No snapshot</span>' : last) + '</td></tr>';
+    }
+    var mism = gRows().filter(function (r) { return r.level_mismatch; });
+    var scopeTxt = sc === 'team' ? 'CORE Team · all Realtors in the latest Power BI report' : sc + '’s portfolio · Realtors assigned to ' + sc;
+    return '<h3>Monthly tier goals</h3><p class="meta">Same schedule and tier rules as the RM Tracker: tiers come only from verified rolling 12-month funded closings (Channel 10+, A 4–9, B 2–3). Channel is counted once.</p>' +
+      '<p><select data-r27gm aria-label="Month">' + months.map(function (m) { return '<option value="' + m + '"' + (m === ms ? ' selected' : '') + '>' + esc(new Date(m + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' })) + '</option>'; }).join('') + '</select> ' +
+      '<select data-r27gs aria-label="Scope">' + [['team', 'CORE Team'], ['Amanda', 'Amanda’s portfolio'], ['Nyny', 'Your portfolio (Nyny)']].map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === sc ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></p>' +
+      '<p class="meta"><b>' + esc(scopeTxt) + '</b>' + (g ? ' · goal source: ' + esc(g.source) : '') + (sc !== 'team' ? ' · Goals shown are the team goals for reference.' : '') + '</p>' +
+      '<div class="r27tw"><table class="r27t" data-r27goals><thead><tr><th>Tier</th><th>Actual now</th><th>Goal</th><th>Remaining</th><th>Achieved</th><th>Last month-end</th></tr></thead><tbody>' +
+      row('Channel (10+)', c.Channel, g && g.channel, prev && prev.channel) + row('A excluding Channel (4–9)', c.A, g && g.a_ex_channel, prev && prev.a_ex_channel) +
+      row('A/Channel combined', c.combinedA, g && g.combinedA, prev && (prev.channel + prev.a_ex_channel)) + row('B (2–3)', c.B, g && g.b, prev && prev.b) + '</tbody></table></div>' +
+      (mism.length ? '<p class="r27miss">' + mism.length + ' Realtor' + (mism.length === 1 ? '' : 's') + ' where the Power BI level does not match verified closings: ' + mism.slice(0, 8).map(function (r) { return esc(nm(r.display_name)); }).join(', ') + '</p>' : '<p class="r27ok">Power BI levels match verified closings.</p>') +
+      '<h3>2027 goal schedule</h3><div class="r27tw"><table class="r27t"><thead><tr><th>Month</th><th>Channel</th><th>A excl. Channel</th><th>A/Channel</th><th>B</th><th>Source</th><th></th></tr></thead><tbody>' +
+      months.map(function (m) { var x = T.goalFor(m, S.g.goals); return '<tr' + (m === ms ? ' style="background:#f6f1fc"' : '') + '><td>' + esc(new Date(m + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' })) + '</td><td>' + x.channel + '</td><td>' + x.a_ex_channel + '</td><td>' + x.combinedA + '</td><td>' + x.b + '</td><td>' + esc(x.source) + '</td><td><button type="button" data-r27gedit="' + m + '">Change</button></td></tr>'; }).join('') + '</tbody></table></div>' +
+      '<h3>Goal revisions</h3>' + (S.g.revs.length ? S.g.revs.map(function (v) { var a = v.previous || {}, b = v.revised || {}; return '<p>' + esc(fmt(v.month)) + ' · ' + esc(fmt(v.revised_at)) + ' by ' + esc(v.revised_by) + ': ' + (a.channel != null ? a.channel + '/' + a.a_ex_channel + '/' + a.b + ' → ' : '') + b.channel + '/' + b.a_ex_channel + '/' + b.b + ' <span class="meta">' + esc(v.reason || '') + '</span></p>'; }).join('') : '<p class="meta">No revisions yet. The original schedule is kept.</p>') +
+      '<h3>Month-end snapshots</h3>' + (S.g.actuals.length ? '<div class="r27tw"><table class="r27t"><thead><tr><th>Month</th><th>Scope</th><th>Channel</th><th>A excl. Channel</th><th>B</th><th>C</th><th>Power BI as of</th></tr></thead><tbody>' + S.g.actuals.map(function (a) { return '<tr><td>' + esc(fmt(a.month)) + '</td><td>' + esc(a.scope) + '</td><td>' + a.channel + '</td><td>' + a.a_ex_channel + '</td><td>' + a.b + '</td><td>' + a.c + '</td><td>' + esc(fmt(a.powerbi_as_of)) + '</td></tr>'; }).join('') + '</tbody></table></div><p class="meta">Past months are frozen; later uploads never change them.</p>' : '<p class="meta">The first snapshot is captured when the RM Tracker next loads.</p>');
+  }
+  function editGoal(m) {
+    var x = T.goalFor(m, S.g.goals), v = global.prompt('New goal for ' + m.slice(0, 7) + ' as Channel / A excluding Channel / B', x.channel + '/' + x.a_ex_channel + '/' + x.b);
+    if (!v) return; var n = v.split(/[\/,\s]+/).map(Number);
+    if (n.length !== 3 || n.some(function (k) { return !(k >= 0) || Math.floor(k) !== k; })) return global.alert('Enter three whole numbers, like 2/19/24.');
+    var reason = global.prompt('Reason for the change (kept in the revision history):'); if (!reason || !reason.trim()) return;
+    return sess(function (tok) { return rpc('rm2027_set_tier_goal', { p: { month: m, channel: n[0], a_ex_channel: n[1], b: n[2], reason: reason, by: 'Nyny', session: tok } }); })
+      .then(function () { return goalsLoad(true); }).then(render).catch(function (err) { global.alert('Not saved: ' + err.message); });
   }
 
   /* ---------- Weekly 1:1 with Amanda ---------- */
@@ -126,7 +178,7 @@ function sess(fn) { if (!global.RM27DirectorSession) return Promise.reject(new E
     var needApproval = em.filter(function (c) { return !c.director_approved_at; }), reviewDue = em.filter(function (c) { return c.next_review_due && c.next_review_due <= t; });
     var planDone = d.plans.filter(function (p) { return p.status === 'completed'; }).length, meetings = d.plans.reduce(function (n, p) { return n + Number(p.total_meetings || 0); }, 0);
     var ms = t.slice(0, 8) + '01', react = reactivations(ms, t);
-    var tiles = [['cases', em.length, 'Emergency relationships'], ['cases', cr.length, 'Critical relationships'], ['approve', needApproval.length, 'Awaiting your strategy approval'], ['review', reviewDue.length, 'Weekly internal reviews due'],
+    var tiles = [['goals', goalTileText(), 'Monthly tier goals'], ['cases', em.length, 'Critical relationship recovery (90+)'], ['cases', cr.length, 'High-priority recovery (60–89)'], ['approve', needApproval.length, 'Awaiting your strategy approval'], ['review', reviewDue.length, 'Weekly internal reviews due'],
       ['mine', mine.length, 'Director-owned actions'], ['overdue', overdue.length, 'Overdue items (all owners)'], ['planning', planDone, '2027 plans completed (unique agents)'], ['react', react.length, 'Verified reactivations this month'], ['oneonone', '1:1', 'Weekly 1:1 with Amanda']];
     var h = '<p class="meta">Same records as Amanda’s RM Tracker. Loaded ' + esc(S.loadedAt.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })) + '. <button type="button" class="r27link" data-r27="reload">Refresh</button></p>' +
       '<div class="r27tiles">' + tiles.map(function (x) { return '<button type="button" class="r27tile" data-r27tab="' + x[0] + '"><b>' + x[1] + '</b><span>' + esc(x[2]) + '</span></button>'; }).join('') + '</div>';
@@ -141,8 +193,9 @@ function sess(fn) { if (!global.RM27DirectorSession) return Promise.reject(new E
     function actionList(list) {
       return list.length ? list.map(function (a) { var s = d.byKey[a.agent_key] || {}; return '<div class="r27act"><div><b>' + esc(nm(s.display_name || a.agent_name)) + '</b> · ' + esc(a.title) + '<br><span class="meta">' + esc(a.detail) + ' · Owner ' + esc(a.owner) + ' · Due ' + esc(fmt(a.due_date)) + (a.due_date < t ? ' · <b style="color:#b42318">overdue</b>' : '') + '</span></div>' + (a.owner === 'Nyny' ? '<button type="button" data-r27done="' + esc(a.id) + '">Complete</button>' : '') + '</div>'; }).join('') : '<p class="meta">None.</p>';
     }
-    if (tab === 'cases') body = '<h3>Emergency</h3>' + caseTable(em) + '<h3>Critical</h3>' + caseTable(cr);
-    else if (tab === 'approve') body = '<h3>Emergency cases awaiting your approval</h3><p class="meta">Approve once a recovery or long-term relationship strategy is documented.</p>' + caseTable(needApproval);
+    if (tab === 'goals') body = goalsHtml();
+    else if (tab === 'cases') body = '<h3>Critical relationship recovery (90+ days)</h3>' + caseTable(em) + '<h3>High-priority recovery (60–89 days)</h3>' + caseTable(cr);
+    else if (tab === 'approve') body = '<h3>Critical recovery cases awaiting your approval</h3><p class="meta">Approve once a recovery or long-term relationship strategy is documented.</p>' + caseTable(needApproval);
     else if (tab === 'review') body = '<h3>Weekly internal reviews due</h3>' + caseTable(reviewDue);
     else if (tab === 'mine') body = '<h3>Director-owned actions</h3>' + actionList(mine);
     else if (tab === 'overdue') body = '<h3>Overdue commitments and actions</h3>' + actionList(overdue);
@@ -185,13 +238,16 @@ function sess(fn) { if (!global.RM27DirectorSession) return Promise.reject(new E
     sec.innerHTML = '<div class="viewHead"><h2>Retention & Recovery</h2><button class="backBtn" data-view="overview">← Overview</button></div><div id="rm27dBody"></div>';
     main.appendChild(sec);
     var btn = doc.createElement('button'); btn.type = 'button'; btn.setAttribute('data-view', 'rm-2027'); btn.textContent = 'Retention & Recovery'; nav.appendChild(btn);
-    var loaded = false; function ensure() { if (!loaded) { loaded = true; render(); load().then(render); } }
+    var loaded = false; function ensure() { if (!loaded) { loaded = true; render(); load().then(function () { render(); return goalsLoad(); }).then(render); } }
     btn.addEventListener('click', ensure);
     sec.addEventListener('submit', ooSubmit);
+    sec.addEventListener('change', function (e) { if (e.target.matches('[data-r27gm]')) { S.gMonth = e.target.value; render(); } if (e.target.matches('[data-r27gs]')) { S.gScope = e.target.value; render(); } });
     sec.addEventListener('click', function (e) {
       if (e.target.closest('[data-r27="oonotes"]')) { return ooNotes(true).then(render); }
       var t = e.target.closest('[data-r27tab]'); if (t) { S.tab = t.dataset.r27tab; return render(); }
-      if (e.target.closest('[data-r27="reload"]')) { S.data = null; S.oo = null; render(); return load().then(render); }
+      var ge = e.target.closest('[data-r27gedit]'); if (ge) return editGoal(ge.dataset.r27gedit);
+      if (e.target.closest('[data-r27="greload"]')) { S.g = null; return render(); }
+      if (e.target.closest('[data-r27="reload"]')) { S.data = null; S.oo = null; S.g = null; render(); return load().then(render); }
       var a = e.target.closest('[data-r27approve]');
       if (a) { var strat = global.prompt('Approved recovery or long-term relationship strategy:'); if (!strat || !strat.trim()) return; a.disabled = true;
         return sess(function (tok) { return rpc('rm2027_update_case', { p: { id: a.dataset.r27approve, strategy: strat, director_approve: 'true', by: 'Nyny', review_note: 'Director approved strategy', session: tok } }); }).then(function () { return load(); }).then(render).catch(function (err) { a.disabled = false; global.alert('Not saved: ' + err.message); }); }
