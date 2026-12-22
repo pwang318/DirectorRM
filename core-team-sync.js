@@ -57,14 +57,20 @@
     const week = new Date(date + 'T00:00:00Z');
     week.setUTCDate(week.getUTCDate() - (week.getUTCDay() + 6) % 7);
     const weekKey = week.toISOString().slice(0, 10);
+    // Loan numbers never appear here or in saved review keys; the owner and dates identify the file in Encompass.
+    const fileKey = v => {let h = 2166136261; for (const ch of String(v)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return (h >>> 0).toString(36);};
+    // Reviews saved before this change used the number itself; match them without showing it.
+    const cleanKey = k => String(k || '').replace(/^(funding|date):([0-9]{8,})(?=:|$)/, (m, kind, n) => kind + ':' + fileKey(n));
+    const cleanText = v => String(v || '').replace(/\b[0-9]{8,}\b/g, 'this file');
+    const fileOf = row => (row.owner ? row.owner + '’s' : 'the unassigned') + ' file';
     const issues = [
       ...fundingExceptions.map(row => ({
-        key:'funding:' + row.reference, owner:row.owner || 'Director',
-        action:'Verify funding evidence in Encompass for ' + row.reference + ' (' + row.milestone + '). Confirm the funded date or document why it stays excluded.'
+        key:'funding:' + fileKey(row.reference), owner:row.owner || 'Director',
+        action:'Verify funding evidence in Encompass for ' + fileOf(row) + ' (' + row.milestone + '). Confirm the funded date or document why it stays excluded.'
       })),
       ...slipped.map(row => ({
-        key:'date:' + row.reference + ':' + row.estimatedDate, owner:row.owner || 'Director',
-        action:'Confirm the new expected funding date or blocker for ' + row.reference + ' (previously ' + row.estimatedDate + ').'
+        key:'date:' + fileKey(row.reference) + ':' + row.estimatedDate, owner:row.owner || 'Director',
+        action:'Confirm the new expected funding date or blocker for ' + fileOf(row) + ' (previously ' + row.estimatedDate + ').'
       })),
       {key:'intake:' + date, owner:'Mackenzie',
        action:'Reconcile deduplicated CRM leads across all six relationship sources and verify all-source 1003 starts against the dated Encompass report.'},
@@ -74,7 +80,8 @@
        action:'Verify the RM handoff across two accounts. Confirm a published follow-up has an owner, due date, and next action.',
        blocked:accountsReady < 2 || !rm?.revision}
     ];
-    const saved = readHuddle().actions.filter(entry => entry.reconciliationKey);
+    const saved = readHuddle().actions.filter(entry => entry.reconciliationKey)
+      .map(entry => ({...entry, reconciliationKey:cleanKey(entry.reconciliationKey), action:cleanText(entry.action)}));
     const byKey = new Map(saved.map(entry => [entry.reconciliationKey, entry]));
     for (const entry of saved) {
       if (!entry.checked && !issues.some(issue => issue.key === entry.reconciliationKey)) {
@@ -122,7 +129,7 @@
           if (!value) return;
           try {
             const latest = readHuddle();
-            const existing = latest.actions.find(row => row.reconciliationKey === issue.key);
+            const existing = latest.actions.find(row => cleanKey(row.reconciliationKey) === issue.key);
             if (!entry && !existing) {
               latest.actions.push({
                 id:crypto.randomUUID(), reconciliationKey:issue.key, action:issue.action,

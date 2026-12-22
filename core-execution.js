@@ -115,7 +115,7 @@
     auditList.replaceChildren();
     for (const entry of data.audits) {
       const item = document.createElement('li');
-      item.textContent = [entry.reference, entry.action, entry.owner, 'due ' + entry.due.replace('T', ' '), entry.comparableReference].filter(Boolean).join(' · ');
+      item.textContent = [entry.reference, entry.action, entry.owner, 'due ' + entry.due.replace('T', ' '), entry.comparableReference].filter(Boolean).join(' · ').replace(/\b[0-9]{8,}\b/g, 'this file');
       for (const [name, label] of [['correction', 'Corrected file verified'], ['comparable', 'Next comparable file verified']]) {
         const check = document.createElement('button');
         check.type = 'button';
