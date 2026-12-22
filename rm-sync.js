@@ -46,12 +46,14 @@
   function pickStrategies(r, today) {
     var ids = [], add = function (id) { if (ids.indexOf(id) < 0) ids.push(id); };
     var director = DIRECTOR_TIERS[r.tier], closeDays = since(r.lastClose, today);
+    // Leadership calls are saved for top partners past 60 days without a referral; a service problem always gets one.
+    var lead = director && r.perf.leadDays !== null && r.perf.leadDays > 60;
     if (r.competitor || (r.satisfaction && r.satisfaction <= 3)) { add(6); add(8); }
     var cold = r.bucket === 'none' || r.bucket === '60';
-    if (cold && director) { add(8); add(2); add(11); }
+    if (cold && director) { add(2); if (lead) add(8); add(11); }
     else if (cold) { add(1); add(19); add(11); }
     else if (r.bucket === '30') { add(1); add(19); }
-    if (director && r.perf.status !== 'Growing') add(8);
+    if (lead && r.perf.status !== 'Growing') add(8);
     if (r.perf.reasons.length) {
       if (closeDays !== null && closeDays <= 90) add(18);
       add(5);
