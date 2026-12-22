@@ -78,9 +78,9 @@
   }
   /* Official RM scorecard (approved weights). Inputs: tier counts {Channel, A (excluding Channel), B},
    * monthly goal {channel, a_ex_channel, b}, leadsMTD (Realtor referrals from agents in the latest Power BI upload),
-   * activeAgents (agents in the latest Power BI upload), dayOfMonth, daysInMonth.
+   * activeAgents (agents in the latest Power BI upload), dayOfMonth, daysInMonth. With leadLabel (a finished month) nothing is projected.
    * A is scored as combined A/Channel against combined goal, matching the approved scorecard. */
-  function scorecard({ tiers, goal, leadsMTD, activeAgents, dayOfMonth, daysInMonth }) {
+  function scorecard({ tiers, goal, leadsMTD, activeAgents, dayOfMonth, daysInMonth, leadLabel }) {
     const pct = (a, g) => g > 0 ? Math.min(1, Math.max(0, Number(a) || 0) / g) : 1;
     const W = WEIGHTS, rows = [];
     if (tiers && goal) {
@@ -91,8 +91,8 @@
     }
     if (leadsMTD != null && activeAgents) {
       const projected = Math.round(leadsMTD / Math.max(1, dayOfMonth) * daysInMonth), ratio = projected / activeAgents, p = Math.min(1, ratio / W.ratioGoal);
-      rows.push({ category: 'Active agent-to-lead ratio', label: 'Projected referred leads per active agent', actual: Math.round(ratio * 100) / 100, goal: W.ratioGoal, remaining: Math.max(0, Math.round((W.ratioGoal - ratio) * 100) / 100), pct: Math.round(p * 100), weight: W.ratio, raw: p * W.ratio, points: Math.round(p * W.ratio * 10) / 10,
-        how: leadsMTD + ' referred leads so far, projected ' + projected + ' for the month ÷ ' + activeAgents + ' active agents = ' + ratio.toFixed(2) + ' vs 1.15 goal.' });
+      rows.push({ category: 'Active agent-to-lead ratio', label: leadLabel ? 'Referred leads per active agent · ' + leadLabel : 'Projected referred leads per active agent', actual: Math.round(ratio * 100) / 100, goal: W.ratioGoal, remaining: Math.max(0, Math.round((W.ratioGoal - ratio) * 100) / 100), pct: Math.round(p * 100), weight: W.ratio, raw: p * W.ratio, points: Math.round(p * W.ratio * 10) / 10,
+        how: (leadLabel ? leadsMTD + ' referred leads in ' + leadLabel + ' ÷ ' : leadsMTD + ' referred leads so far, projected ' + projected + ' for the month ÷ ') + activeAgents + ' active agents = ' + ratio.toFixed(2) + ' vs 1.15 goal.' });
     }
     if (activeAgents != null) {
       const p = Math.min(1, activeAgents / W.countGoal);

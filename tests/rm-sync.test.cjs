@@ -38,7 +38,7 @@ assert.equal(by['Beta Two'].lastTouch,'2026-12-01','held meeting counts; blank o
 assert.equal(by['Gamma Three'].bucket,'30');assert.equal(by['Gamma Three'].planning,'Not scheduled','pre-season planning is not 2027 planning');
 assert.equal(by['Gamma Three'].teEvidence,'2026-10-21');assert.equal(by['Gamma Three'].trend,'Down');
 // Performance: Gamma slowed and out of contact -> At risk; Eta slowed but contacted -> Slowed (not a risk)
-assert.equal(by['Gamma Three'].perf.status,'At risk');assert.match(by['Gamma Three'].perf.reasons.join(' '),/Referrals 0 in the last 60 days vs 1/);
+assert.equal(by['Gamma Three'].perf.status,'At risk');assert.match(by['Gamma Three'].perf.reasons.join(' '),/Referrals 0 in 60 days vs 1/);
 assert.match(by['Gamma Three'].perf.reasons.join(' '),/No new lead in 107 days/);
 assert.equal(by['Eta Seven'].perf.status,'Slowed');assert.equal(by['Alpha One'].perf.status,'Growing');
 assert.deepEqual(R.slowedAgents(m).map(r=>r.agent),['Gamma Three','Eta Seven'],'risk first, named');

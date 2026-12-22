@@ -4,7 +4,7 @@ const PLAN=require('../operating-plan-2027.js');
 for(const script of html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi))new vm.Script(script[1]);
 const scope={Date,Intl,CoreOperatingPlan:PLAN,DirectorActivity:{normalizeAgent:v=>String(v||"").trim().toLowerCase().replace(/\s+/g," ")}};
 vm.createContext(scope);
-for(const [begin,end] of [['function dLocalDate','function dBounds'],['function directorMonthlyLeads','function directorPeriodActivity']]){
+for(const [begin,end] of [['function dLocalDate','function dBounds'],['function directorLeadWindow','function directorPeriodActivity']]){
  vm.runInContext(html.slice(html.indexOf(begin),html.indexOf(end)),scope)
 }
 const stamp=new Date('2027-01-15T17:00:00Z');
@@ -29,4 +29,7 @@ const roster=scope.directorVerifiedScoreRoster({profiles:[profile],receipt});
 assert.equal(roster.counts.total,1);
 assert.throws(()=>scope.directorVerifiedScoreRoster({profiles:[profile],receipt:{...receipt,source_app:receipt.source_app.replace('A=1','A=2')}}),/not reconciled/);
 assert.equal(scope.directorScoredMonthLeads({monthLeads:[{lead_key:'1',referral_partner_name:'Fixture',date_added:'2027-01-15'},{lead_key:'1',referral_partner_name:'Fixture',date_added:'2027-01-15'},{lead_key:'2',referral_partner_name:'other',date_added:'2027-01-15'}]},stamp,roster.keys),1);
+const win=scope.directorLeadWindow({leadMonth:'2026-12-01'},stamp);
+assert.deepEqual([win.start,win.end,win.days,win.elapsed,win.label],['2026-12-01','2026-12-31',31,31,'December']);
+assert.equal(scope.directorMonthlyLeads({monthLeads:leads,leadMonth:'2026-12-01'},stamp),1);
 console.log('Director alignment: syntax, source filtering, date boundaries, tier milestones and operational portfolio passed.');

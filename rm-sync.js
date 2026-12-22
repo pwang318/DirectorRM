@@ -33,7 +33,7 @@
     var f = r.refs, closes = r.closes || 0, leads = r.leadsYear || 0, leadDays = since(r.lastLead, today);
     var reasons = [];
     if (f.p60 > 0 && f.r60 < f.p60) {
-      reasons.push('Referrals ' + f.r60 + ' in the last 60 days vs ' + f.p60 + ' in the prior 60 (' + Math.round((f.r60 - f.p60) / f.p60 * 100) + '%)');
+      reasons.push('Referrals ' + f.r60 + ' in 60 days vs ' + f.p60 + ' in the prior 60 (' + Math.round((f.r60 - f.p60) / f.p60 * 100) + '%)');
     }
     if ((closes > 0 || leads > 1) && leadDays !== null && leadDays > 60) {
       reasons.push('No new lead in ' + leadDays + ' days (Power BI last lead ' + r.lastLead + ') after ' + closes + ' close' + (closes === 1 ? '' : 's') + ' and ' + leads + ' leads in the past year');
@@ -94,13 +94,15 @@
       if (d && d <= today && String(c.outcome || '').trim()) touch[key(c.agent_name)] = maxDate(touch[key(c.agent_name)], d);
     });
     (input.teEvidence || []).forEach(function (t) { te[key(t.agent_name)] = maxDate(te[key(t.agent_name)], iso(t.act_date)); });
+    // Velocify is uploaded monthly, so the 60-day comparison ends at the last upload, not today.
+    var leadEnd = iso(input.leadThrough) && iso(input.leadThrough) < today ? iso(input.leadThrough) : today;
     var seenLead = {};
     (input.leads || []).forEach(function (l) {
       var d = iso(l.date_added), k = key(l.referral_partner_name);
-      if (!d || !k || d > today || NOT_A_REFERRAL.test(l.status || '')) return;
+      if (!d || !k || d > leadEnd || NOT_A_REFERRAL.test(l.status || '')) return;
       var id = l.lead_key || (k + d + (l.buyer_name || ''));
       if (seenLead[id]) return; seenLead[id] = 1;
-      var age = dayNum(today) - dayNum(d), r = refs[k] || (refs[k] = { r30: 0, p30: 0, r60: 0, p60: 0 });
+      var age = dayNum(leadEnd) - dayNum(d), r = refs[k] || (refs[k] = { r30: 0, p30: 0, r60: 0, p60: 0 });
       if (age < 30) r.r30++; else if (age < 60) r.p30++;
       if (age < 60) r.r60++; else if (age < 120) r.p60++;
     });
@@ -198,7 +200,7 @@
   }
 
   function load() {
-    var today = todayET(), from = addDays(today, -400), leadSince = addDays(today, -125);
+    var today = todayET(), from = addDays(today, -400), leadSince = addDays(today, -190);
     var excl = NON_CONTACT_TYPES.map(function (t) { return '"' + t + '"'; }).join(',');
     return Promise.all([
       rest('agent_assignments?select=agent_name,lp,rm,level'),
@@ -207,9 +209,10 @@
       rest('call_logs?select=agent_name,call_date,outcome'),
       rest('velocify_leads?select=lead_key,referral_partner_name,date_added,status&date_added=gte.' + leadSince),
       rest('amanda_activities?select=agent_name,act_date&notes=ilike.*total%20expert*'),
-      rest('rm_recovery_cases?select=agent_name,closed_at').catch(function () { return []; })
+      rest('rm_recovery_cases?select=agent_name,closed_at').catch(function () { return []; }),
+      rest('velocify_coverage?select=data_through').catch(function () { return []; })
     ]).then(function (r) {
-      return build({ today: today, assignments: r[0], profiles: r[1], activities: r[2], calls: r[3], leads: r[4], teEvidence: r[5], recoveryCases: r[6] });
+      return build({ today: today, assignments: r[0], profiles: r[1], activities: r[2], calls: r[3], leads: r[4], teEvidence: r[5], recoveryCases: r[6], leadThrough: r[7] && r[7][0] && r[7][0].data_through });
     });
   }
 

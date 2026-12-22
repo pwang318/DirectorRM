@@ -27,8 +27,8 @@ const server=http.createServer((req,res)=>{
    return route.fulfill({status:200,body:'',contentType:'text/javascript'})
   });
   await page.goto(origin);await page.waitForSelector('#directorFocusHome',{state:'attached'});
-  await page.waitForFunction(()=>document.querySelector('#directorHomeSnapshot .snapshotLeads')!==null);
-  assert.match(await page.locator('#directorHomeSnapshot .snapshotLeads').innerText(),/1\s*Realtor-source/);
+  await page.waitForFunction(()=>document.querySelector('#directorHomeSnapshot .snapshotScore')!==null);
+  assert.equal(await page.locator('#directorHomeSnapshot .snapshotLeads').count(),0,'lead tile retired Dec 2026');
   for(const id of ['core2027Portfolio','directorCore2027','coreTeamSync','directorCoreExecution','directorFundingForecast','directorCompPace'])assert.equal(await page.locator('#'+id).count(),1,id);
   await page.locator('.nav [data-view="growth"]').click();
   await page.waitForSelector('#directorOperatingPlan',{state:'visible'});
