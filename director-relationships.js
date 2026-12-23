@@ -143,7 +143,7 @@
       if (!box.isConnected) return;
       var rows = (h && h.events || []).filter(function (e) { return !/^(rm|lp|lp-current|buyer):/.test(e.id); });
       box.innerHTML = '<h3>Director meetings and shared notes</h3>' + (rows.length ? rows.slice(0, 12).map(function (e) {
-        return '<div class="minirow" style="display:block"><b>' + esc(e.date) + ' · ' + esc(noun(e.type)) + '</b><div>' + esc(e.summary) + '</div>' + (e.action ? '<div class="meta">Next: ' + esc(e.action) + '</div>' : '') + '</div>';
+        return '<div class="minirow" style="display:block"><b>' + esc(e.date) + ' · ' + esc(/relationship check/i.test(e.type || '') ? 'Director note' : noun(e.type)) + '</b><div style="font-size:14px;line-height:1.45">' + esc(e.summary) + '</div>' + (e.action ? '<div class="meta">Next: ' + esc(e.action) + '</div>' : '') + '</div>';
       }).join('') : '<div class="meta">None saved for this relationship.</div>');
     }).catch(function () { if (box.isConnected) box.querySelector('.meta').textContent = 'Notes could not load.'; });
   }
