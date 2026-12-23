@@ -22,11 +22,12 @@ $f$;
 
 -- Every dated contact, one row each, from the shared RM log, the LP call log and Director interactions.
 create or replace view director_device_private.contact_log as
- select public.relationship_name_key(a.agent_name) agent_key, a.act_date d, public.rm_contact_kind(a.act_type,a.outcome,a.notes) kind,
-  a.act_type what, coalesce(substring(a.notes from '\[LP_OWNER:([^]]+)\]'),substring(a.notes from '\[RM_OWNER:([^]]+)\]')) who,
-  nullif(left(trim(regexp_replace(regexp_replace(regexp_replace(coalesce(a.notes,''),'[\u2063\u2064\u200B\u200C]','','g'),'\[[A-Za-z0-9_ -]+(:[^\]]*)?\]','','g'),'\s*\| Assignment reason:.*$|^RM assignment: [^.]*\.|⏳ INTAKE PENDING \{[^}]*\}|✅ New Realtor Meeting quick checklist complete:[^🤝]*|\s+',' ','g')),240),'') note,
+ select public.relationship_name_key(a.agent_name) agent_key, a.act_date d, public.rm_contact_kind(a.act_type,a.outcome,a.n) kind,
+  a.act_type what, coalesce(substring(a.n from '\[LP_OWNER:([^]]+)\]'),substring(a.n from '\[RM_OWNER:([^]]+)\]')) who,
+  nullif(left(trim(regexp_replace(regexp_replace(a.n,'\[[A-Za-z0-9_ -]+(:[^\]]*)?\]','','g'),'\s*\| Assignment reason:.*$|^RM assignment: [^.]*\.|⏳ INTAKE PENDING \{[^}]*\}|✅ New Realtor Meeting quick checklist complete:[^🤝]*|\s+',' ','g')),240),'') note,
   'rm:'||a.id::text ref
- from public.amanda_activities a where a.act_date is not null
+ from (select id,agent_name,act_type,act_date,outcome,left(split_part(coalesce(notes,''),chr(8291),1),1200) n from public.amanda_activities
+  where act_date is not null and act_type not in ('Tuesday Call Plan Snapshot','Transaction Snapshot','Funded Unit Snapshot','Tuesday Contact Classification','Transaction Contact Override','Clear to Close','New Contract','Relationship Ownership Confirmation')) a
  union all
  select public.relationship_name_key(c.agent_name), c.call_date::date, case when c.outcome in ('Answered','In Person') then 'conversation' else 'attempt' end,
   'LP call', c.lp, nullif(left(coalesce(c.note,c.notes,''),240),''), 'lp:'||c.id
@@ -70,6 +71,7 @@ revoke all on function public.director_reconcile_outreach() from public,anon,aut
 create or replace function public.director_relationships(p_session text default null)
 returns jsonb language plpgsql stable security definer set search_path to '' set jit to off as $f$
 declare t date:=(now() at time zone 'America/New_York')::date; signed_in boolean:=public.rm2027_director_ok(p_session); r jsonb;
+ keys text[]:=array(select public.relationship_name_key(a.agent_name) from public.agent_assignments a where a.rm='Nyny');
 begin
  with people as materialized (
   select p.*, public.relationship_name_key(p.agent_name) k, a.rm, a.lp,
@@ -90,7 +92,7 @@ begin
   select o.*, (o.bucket='awaiting' and o.due_date is null and exists(select 1 from open_items x where x.k=o.k and x.id<>o.id and x.due_date is not null)) folded
   from open_items o
  ), mine as materialized (select * from people where rm='Nyny'
- ), log as materialized (select c.* from director_device_private.contact_log c join mine m on m.k=c.agent_key where c.d<=t and c.d>=t-400
+ ), log as materialized (select c.* from director_device_private.contact_log c where c.agent_key=any(keys) and c.d<=t and c.d>=t-400
  ), facts as (
   select m.*, conv.d conv_d, conv.what conv_what, conv.who conv_who, conv.note conv_note, conv.kind conv_kind, att.d att_d, att.what att_what,
    fb.interaction_date fb_d, fb.summary fb_text, fb.interaction_type fb_type, fbh.undated fb_undated, rec.recommendation rec_text, nx.d touch,
