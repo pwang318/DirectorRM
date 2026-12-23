@@ -558,7 +558,7 @@ body{background:var(--bg)}.app{grid-template-columns:224px minmax(0,1fr)}.side{b
 <section class="view" id="view-relationships">
 <div class="viewHead"><h2>My Relationships</h2><button class="backBtn" data-view="overview">← Overview</button></div>
 <div class="grid three"><div class="card click" data-drill="directorAccounts"><div class="label">My Accounts</div><div class="big" id="directorAccountsCount">—</div><div class="hint">Active Director-owned relationships, including confirmed C agents</div></div><div class="card click" data-drill="atRisk"><div class="label">My Accounts At Risk</div><div class="big" id="relationshipRiskCount">—</div><div class="hint">Only genuinely unresolved relationship work</div></div><div class="card click" data-drill="health"><div class="label">My Relationship Health</div><div class="big" id="relationshipHealthPercent">—</div><div class="hint" id="relationshipHealthHint">Loading your account health…</div></div></div>
-<div class="section"><div class="card"><div class="directoryHead"><div><div class="label">RELATIONSHIP DIRECTORY</div><h3 style="margin:5px 0 3px">My Accounts and Ownership</h3><p class="meta" style="margin:0">My accounts appear first. Choose All owners to find and correct Amanda-owned agents without changing their A/B/C tier.</p></div><div><div class="big" id="accountDirectoryCount">0</div><div class="hint">accounts shown</div></div></div><div class="directoryTools"><input id="accountSearch" type="search" placeholder="Search agent, email or phone"><select id="accountOwnerFilter" aria-label="Filter accounts by owner"><option value="Nyny">My accounts</option><option value="Amanda">Amanda's accounts</option><option value="ALL">All owners</option></select><select id="accountTypeFilter" aria-label="Filter accounts by type"><option value="ALL">All account types</option><option value="A">A accounts</option><option value="B">B accounts</option><option value="C">C accounts</option><option value="CHANNEL">Channel</option><option value="BUILDER">Builder</option><option value="STRATEGIC">Strategic partner</option></select><select id="accountSort" aria-label="Sort accounts"><option value="az">Alphabetical A–Z</option><option value="za">Alphabetical Z–A</option></select></div><div class="accountDirectoryRows" id="accountDirectoryRows"><div class="emptyDirectory">Loading your accounts…</div></div></div></div>
+<div class="section"><div class="card"><div class="directoryHead"><div><div class="label">RELATIONSHIP DIRECTORY</div><h3 style="margin:5px 0 3px">My Accounts and Ownership</h3><p class="meta" style="margin:0">My accounts appear first. Choose All owners to find and correct Amanda-owned agents without changing their A/B/C tier.</p></div><div><div class="big" id="accountDirectoryCount">0</div><div class="hint">accounts shown</div></div></div><div class="directoryTools"><input id="accountSearch" type="search" placeholder="Search agent, email or phone"><select id="accountOwnerFilter" aria-label="Filter accounts by owner"><option value="Nyny">My accounts</option><option value="Amanda">Amanda's accounts</option><option value="ALL">All owners</option></select><select id="accountTypeFilter" aria-label="Filter accounts by type"><option value="REALTOR">Realtors</option><option value="PARTNER">Builders &amp; strategic partners</option><option value="ALL">All account types</option><option value="A">A accounts</option><option value="B">B accounts</option><option value="C">C accounts</option><option value="CHANNEL">Channel</option><option value="BUILDER">Builder</option><option value="STRATEGIC">Strategic partner</option></select><select id="accountSort" aria-label="Sort accounts"><option value="az">Alphabetical A–Z</option><option value="za">Alphabetical Z–A</option></select></div><div class="accountDirectoryRows" id="accountDirectoryRows"><div class="emptyDirectory">Loading your accounts…</div></div></div></div>
 <div class="section"><h3>Do Not Lose Track</h3><div class="grid three"><div class="card click" data-drill="upcoming7"><div class="label">Due Within 7 Days</div><div class="big" id="relationshipUpcoming7Count">—</div><div class="hint">Exact upcoming follow-ups</div></div><div class="card click" data-drill="needsOwnership"><div class="label">Needs Ownership</div><div class="big" id="needsOwnershipCount">—</div><div class="hint">Missing or unsupported tier</div></div><div class="card click" data-drill="recentlyMoved"><div class="label">Recently Moved</div><div class="big" id="recentlyMovedCount">—</div><div class="hint">Tier or lane changed</div></div></div></div>
 <div class="section"><div class="grid two"><div class="card click" data-drill="atRisk"><div class="label">Protect Now</div><div class="minirow"><b>Your current risk signals</b><span class="pill risk" id="protectNowCount">—</span></div><div class="meta">A, B, Channel and Builder overdue follow-ups, competitor risk and recovery flags only.</div></div><div class="card"><div class="label">Health Mix · click a status</div><div class="minirow healthChoice" data-drill="healthHealthy" role="button" tabindex="0"><b>Healthy</b><span class="pill good" id="healthHealthyCount">—</span></div><div class="minirow healthChoice" data-drill="healthWatch" role="button" tabindex="0"><b>Watch</b><span class="pill watch" id="healthWatchCount">—</span></div><div class="minirow healthChoice" data-drill="atRisk" role="button" tabindex="0"><b>At Risk</b><span class="pill risk" id="healthRiskCount">—</span></div></div></div></div>
 </section>
@@ -893,6 +893,7 @@ body{background:var(--bg)}.app{grid-template-columns:224px minmax(0,1fr)}.side{b
 
   function isDirectorOwned(profile) {
     if (keyName(profile && profile._relationshipOwner) === 'amanda') return false;
+    if (keyName(profile && profile._relationshipOwner) === 'nyny') return true; // the saved assignment decides, with or without a tier
     if (accountTier(profile) === 'C') return isConfirmedNynyC(profile);
     return ['A', 'B', 'CHANNEL', 'BUILDER', 'STRATEGIC'].includes(accountTier(profile));
   }
@@ -908,7 +909,7 @@ body{background:var(--bg)}.app{grid-template-columns:224px minmax(0,1fr)}.side{b
   function buildDashboard(input) {
     input = input || {};
     const nowIso = input.now || new Date().toISOString();
-    const today = dayMs(nowIso);
+    const today = dayMs(new Intl.DateTimeFormat('en-CA', {timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit'}).format(new Date(nowIso)));
     const mergedProfiles = mergeProfiles(input.profiles);
     const assignmentByName=new Map();
     (Array.isArray(input.assignments)?input.assignments:[]).forEach(row=>{
@@ -973,13 +974,19 @@ body{background:var(--bg)}.app{grid-template-columns:224px minmax(0,1fr)}.side{b
       }
     });
 
+    // A later confirmed contact on the shared profile (for example a Director meeting) settles older follow-up dates.
+    mergedProfiles.forEach(profile => {
+      const name = keyName(profile.agent_name), contact = dayMs(profile.last_meaningful_contact_date);
+      if (contact && contact <= today && contact > (resolutionByName.get(name) || 0)) resolutionByName.set(name, contact);
+    });
+
     const riskReasons = new Map();
     actionable.forEach(profile => {
       const reasons = [];
       if (bool(profile.competitor_risk_flag)) reasons.push('Competitor risk');
       if (/risk|recover|concern/i.test(text(profile.relationship_status) + ' ' + text(profile.recovery_plan))) reasons.push('Relationship risk');
       const followup = dayMs(profile.next_rm_followup);
-      if (followup && followup < today) reasons.push('Follow-up overdue');
+      if (followup && followup < today && (resolutionByName.get(keyName(profile.agent_name)) || 0) < followup) reasons.push('Follow-up overdue');
       const staleDays = daysBetween(profile.last_meaningful_contact_date, nowIso);
       if (accountTier(profile) === 'C' && staleDays != null && staleDays >= 30) reasons.push(staleDays + ' days since meaningful contact');
       if (reasons.length) riskReasons.set(keyName(profile.agent_name), reasons);
@@ -998,7 +1005,7 @@ body{background:var(--bg)}.app{grid-template-columns:224px minmax(0,1fr)}.side{b
     const directorRoster = actionable.filter(isDirectorOwned);
     const directorAccounts = actionable.filter(isDirectorOwned);
     const confirmedDirectorC = actionable.filter(isConfirmedNynyC);
-    const amandaProspects = actionable.filter(profile => !accountTier(profile) && (profile.retained === false || text(profile.retained).toLowerCase() === 'false'));
+    const amandaProspects = actionable.filter(profile => !accountTier(profile) && !isDirectorOwned(profile) && (profile.retained === false || text(profile.retained).toLowerCase() === 'false'));
     const amandaProspectNames = new Set(amandaProspects.map(profile => keyName(profile.agent_name)));
     const needsOwnership = actionable.filter(profile => !isDirectorOwned(profile) && !isAmandaOwned(profile) && !amandaProspectNames.has(keyName(profile.agent_name)));
     const atRisk = allAtRisk.filter(isDirectorOwned);
@@ -1036,6 +1043,7 @@ body{background:var(--bg)}.app{grid-template-columns:224px minmax(0,1fr)}.side{b
     const directory = actionable.map(profile => ({
       agent: text(profile.agent_name),
       type: accountTier(profile),
+      lane: text(profile.relationship_type).toLowerCase() === 'strategic_partner' || /^builder/i.test(text(profile.strategic_partner_category)) || ['BUILDER', 'STRATEGIC'].includes(accountTier(profile)) ? 'PARTNER' : 'REALTOR',
       owner: isDirectorOwned(profile) ? 'Nyny' : isAmandaOwned(profile) ? 'Amanda' : 'Unassigned',
       status: text(profile.relationship_status) || 'Active',
       lastMeaningfulContact: text(profile.last_meaningful_contact_date || profile.last_meaning_contact_date) || text(resolutionDateByName.get(keyName(profile.agent_name))),
@@ -1278,7 +1286,8 @@ body{background:var(--bg)}.app{grid-template-columns:224px minmax(0,1fr)}.side{b
     const direction = String(options.sort || 'az').toLowerCase() === 'za' ? -1 : 1;
     return (Array.isArray(rows) ? rows : []).filter(row => {
       if (owner !== 'ALL' && String(row && row.owner || '').toUpperCase() !== owner) return false;
-      if (type !== 'ALL' && String(row && row.type || '').toUpperCase() !== type) return false;
+      if (type === 'REALTOR' || type === 'PARTNER') { if ((row && row.lane || 'REALTOR') !== type) return false; }
+      else if (type !== 'ALL' && String(row && row.type || '').toUpperCase() !== type) return false;
       if (!search) return true;
       return [row.agent, row.type, row.status, row.phone, row.email]
         .some(value => String(value || '').toLowerCase().includes(search));
@@ -1496,7 +1505,7 @@ function openLeadCheckin(name){
 
 function relationshipTypeOptions(current){
  const selected=String(current||'').toUpperCase();
- return [['A','A'],['B','B'],['C','C'],['CHANNEL','Channel'],['BUILDER','Builder'],['STRATEGIC','Strategic'],['UNASSIGNED','Unassigned']].map(([value,label])=>`<option value="${value}"${selected===value?' selected':''}>${label}</option>`).join('');
+ return [['A','A'],['B','B'],['C','C'],['CHANNEL','Channel'],['BUILDER','Builder'],['STRATEGIC','Strategic'],['UNASSIGNED','Unassigned']].map(([value,label])=>`<option value="${value}"${(selected||'UNASSIGNED')===value?' selected':''}>${label}</option>`).join('');
 }
 
 async function patchAgentProfile(name,patch){
@@ -1579,6 +1588,7 @@ async function removeRelationship(name){
 }
 
 function renderAccountDirectory(){
+ if(window.RmDirectorBoard)window.RmDirectorBoard.apply();
  const dashboard=window.__directorDashboard||{},allRows=dashboard.directory||[],search=$('accountSearch'),owner=$('accountOwnerFilter'),type=$('accountTypeFilter'),sort=$('accountSort'),container=$('accountDirectoryRows');
  if(!container)return;
  const rows=DirectorPage.filterAccountDirectory(allRows,{search:search?search.value:'',owner:owner?owner.value:'Nyny',type:type?type.value:'ALL',sort:sort?sort.value:'az'});
@@ -2654,7 +2664,10 @@ function mountDirectorHome(){
  search.querySelector('.workbenchIntro').remove();search.querySelector('.workbenchLinks').remove();
  search.querySelector('.searchShortcut').remove();
  const input=$('directorQuickSearch');input.placeholder='Search your accounts or Amanda’s agents by name, email or phone';
- $('homeMyWork').append(queue);queue.classList.add('focusQueue');
+ $('homeMyWork').append(queue);$('homeMyWork').hidden=true; // replaced by the relationship board (director-relationships.js)
+ document.querySelectorAll('#view-relationships > .grid.three, #view-relationships > .section').forEach(n=>{if(!n.querySelector('#accountDirectoryRows'))n.hidden=true});
+ home.querySelector('.focusColumns').style.gridTemplateColumns='minmax(0,1fr)';
+ queue.classList.add('focusQueue');
  queue.querySelector('.label').textContent='PROTECT & GROW';queue.querySelector('h2').textContent='Your next account actions';
  queue.querySelector('.workbenchIntro').textContent='Risk first, then relationship follow-ups and growth opportunities.';
  queue.insertAdjacentHTML('beforeend','<p class="meta" id="directorQueueSummary"></p><button class="btn" id="homeAllQueue">View full priority list →</button>');
@@ -3018,5 +3031,6 @@ body:has(#view-impact.active) #directorTrackerDiagnostics,body:has(#view-executi
 <script defer src="./director-session-2027.js?v=20261218a"></script>
 <script defer src="./rm-tier-goals-2027.js?v=20261222-leads"></script>
 <script defer src="./rm-2027-director.js?v=20261222-leads"></script>
+<script defer src="./director-relationships.js?v=20261223"></script>
 <script defer src="./rm-language-2027.js?v=20261218-rm2027c"></script>
 </body></html>
