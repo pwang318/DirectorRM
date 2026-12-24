@@ -1,0 +1,97 @@
+/*
+ * Amanda's day: everything she logged, in time order, for any date. Reads the shared activity records only; imports and LP rows are left out.
+ * Times are when the entry was saved, in Eastern Time. amanda_activities.created_at is stored in UTC without a zone.
+ */
+(function (global) {
+  'use strict';
+  var TZ = 'America/New_York';
+  var IMPORT = /snapshot|classification$|\bsync$|^tier migration$|^lp |ownership confirmation|^portfolio profile$/i;
+  function utc(v) { v = String(v || ''); return v ? new Date(/(z|[+-]\d\d(:?\d\d)?)$/i.test(v) ? v : v.replace(' ', 'T') + 'Z') : null; }
+  function dayOf(d) { return d && !isNaN(d) ? new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(d) : ''; }
+  function clock(d) { return d && !isNaN(d) ? d.toLocaleTimeString('en-US', { timeZone: TZ, hour: 'numeric', minute: '2-digit' }) : ''; }
+  function add(day, n) { var d = new Date(day + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+  // UTC instant of midnight Eastern, correct across daylight saving.
+  function midnight(day) { for (var h = 4; h <= 5; h++) { var d = new Date(day + 'T0' + h + ':00:00Z'); if (dayOf(d) === day && dayOf(new Date(d - 1)) !== day) return d; } return new Date(day + 'T05:00:00Z'); }
+  function kind(a) {
+    var o = String(a.outcome || ''), t = String(a.act_type || '');
+    if (/override/i.test(t) || /^updated$|non-call|^completed$/i.test(o)) return 'update';
+    if (/unable|no answer|voicemail|text sent|follow-up text/i.test(o) && !/talked|spoke/i.test(o)) return 'attempt';
+    if (/talked|connected|reached|positive|meaningful|meeting|requires follow-up|answered/i.test(o)) return 'talked';
+    return 'update';
+  }
+  function clean(n) {
+    return String(n || '').split('\u2063')[0].replace(/[\u200B-\u200F\u2060-\u206F\uFEFF]/g, '').replace(/⏳ INTAKE PENDING \{[^}]*\}/g, '').replace(/\[[A-Za-z0-9][A-Za-z0-9_ -]*(:[^\]]*)?\]/g, ' ')
+      .replace(/\s*\|\s*Assignment reason:[\s\S]*$/, '').replace(/^\s*RM assignment: [^.]*\.\s*/, '').replace(/\s+/g, ' ').trim();
+  }
+  function hers(a) { return a && !IMPORT.test(String(a.act_type || '').trim()) && !/\[TXN_TRIGGER\]/i.test(a.notes || '') && !/^__|^rm tracker$/i.test(a.agent_name || '') && (typeof dRmMeta !== 'function' || dRmMeta(a.notes).rmAttendees.indexOf('Amanda') >= 0); }
+  function build(rows, day) {
+    var list = (rows || []).filter(hers).map(function (a) {
+      var at = utc(a.created_at), ed = utc(a.edited_at), saved = dayOf(at), actual = String(a.act_date || '').slice(0, 10);
+      return { id: a.id, agent: a.agent_name, type: /override/i.test(a.act_type) ? 'Contact info updated' : a.act_type || 'Activity', outcome: a.outcome || '', kind: kind(a), note: clean(a.notes), follow: a.follow_up_date || '', at: at, time: saved === day ? clock(at) : '',
+        // Entries saved on another day, or saved this day for an earlier one, say so instead of borrowing a time.
+        flag: actual && actual !== day ? 'for ' + actual : saved && saved !== day ? 'logged ' + saved : '', edited: ed && at && ed - at > 3e5 ? ed : null };
+    }).sort(function (x, y) { return (y.at || 0) - (x.at || 0) || y.id - x.id; });
+    var n = function (k) { return list.filter(function (x) { return x.kind === k; }).length; }, timed = list.filter(function (x) { return x.time; });
+    return { list: list, talked: n('talked'), attempt: n('attempt'), update: n('update'), first: timed.length ? timed[timed.length - 1].time : '', last: timed.length ? timed[0].time : '' };
+  }
+  function query(day) {
+    var f = function (d) { return d.toISOString().slice(0, 19); };
+    return 'amanda_activities?select=id,agent_name,act_type,act_date,outcome,notes,follow_up_date,created_at,edited_at&or=(act_date.eq.' + day + ',and(created_at.gte.' + f(midnight(day)) + ',created_at.lt.' + f(midnight(add(day, 1))) + '))&order=created_at.desc&limit=1000';
+  }
+  if (typeof module !== 'undefined' && module.exports) { module.exports = { build: build, query: query, midnight: midnight, clean: clean, add: add }; return; }
+
+  var doc = global.document, S = { day: '', filter: 'all', all: false, data: null, prior: null, error: '', at: null, seq: 0 };
+  function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function today() { return dayOf(new Date()); }
+  function nice(d, o) { return new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', Object.assign({ timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric' }, o)); }
+  function flagText(f) { return f.replace(/\d{4}-\d\d-\d\d/, function (d) { return nice(d, { weekday: undefined }); }); }
+  function nm(n) { return typeof directorDisplayName === 'function' ? directorDisplayName(n) : n; }
+  var LABEL = { talked: 'Talked', attempt: 'Voicemail or text', update: 'Updates' };
+  var CSS = '#amandaDay{margin-top:14px;border:1px solid var(--line);border-radius:14px;background:#fff;padding:14px}#amandaDay .adHead{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between}#amandaDay h3{margin:0;font-size:17px}#amandaDay .adNav{display:flex;gap:6px;align-items:center}' +
+    '#amandaDay button.adB,#amandaDay input{min-height:40px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);padding:6px 11px;font-size:14px;cursor:pointer}#amandaDay input{font-size:16px}#amandaDay .adB[aria-pressed=true]{background:var(--navy);color:#fff}#amandaDay .adB:disabled{opacity:.4}#amandaDay .adSum{margin:10px 0;font-size:14px;line-height:1.45}' +
+    '#amandaDay .adChips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}#amandaDay ol{list-style:none;margin:0;padding:0}#amandaDay li{display:grid;grid-template-columns:74px minmax(0,1fr);gap:2px 10px;padding:11px 0;border-top:1px solid var(--line)}#amandaDay time{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;padding-top:2px}' +
+    '#amandaDay .adWho{border:0;background:none;padding:0;font:inherit;font-weight:650;font-size:15px;color:var(--ink);text-align:left;cursor:pointer;overflow-wrap:anywhere}#amandaDay .adMeta{font-size:13px;color:var(--muted);line-height:1.45}#amandaDay .adMeta b.talked{color:#25664f}#amandaDay .adMeta b.attempt{color:#8f5b0c}#amandaDay .adNote{font-size:14px;line-height:1.45;overflow-wrap:anywhere;margin-top:3px}#amandaDay .adEmpty{padding:14px 0;font-size:15px;line-height:1.5}';
+
+  function render() {
+    var host = doc.getElementById('amandaDay'); if (!host) return;
+    var t = today(), isToday = S.day === t, D = S.data, body;
+    if (S.error) body = '<div class="adEmpty">Her log could not load. <button type="button" class="adB" data-ad="reload">Try again</button></div>';
+    else if (!D) body = '<div class="adEmpty">Loading…</div>';
+    else if (!D.list.length) body = '<div class="adEmpty"><b>Nothing logged ' + (isToday ? 'yet today' : 'this day') + '.</b>' + (S.prior ? '<br>Last entry before this: ' + esc(nice(S.prior.day)) + (S.prior.time ? ' at ' + esc(S.prior.time) : '') + ', ' + esc(nm(S.prior.agent)) + '.<br><button type="button" class="adB" style="margin-top:8px" data-ad="day:' + S.prior.day + '">See ' + esc(nice(S.prior.day)) + '</button>' : '') + '</div>';
+    else {
+      var rows = S.filter === 'all' ? D.list : D.list.filter(function (x) { return x.kind === S.filter; }), show = S.all ? rows : rows.slice(0, 12);
+      body = '<div class="adSum"><b>' + D.list.length + ' logged</b> · ' + D.talked + ' talked · ' + D.attempt + ' voicemail or text · ' + D.update + ' update' + (D.update === 1 ? '' : 's') + (D.first ? '<br>First entry ' + D.first + ', latest ' + D.last : '') + '</div>' +
+        '<div class="adChips">' + [['all', 'All']].concat(Object.keys(LABEL).map(function (k) { return [k, LABEL[k]]; })).map(function (c) { return '<button type="button" class="adB" data-ad="filter:' + c[0] + '" aria-pressed="' + (S.filter === c[0]) + '">' + c[1] + '</button>'; }).join('') + '</div>' +
+        '<ol>' + show.map(function (x) {
+          return '<li><time>' + (x.time || '—') + '</time><div><button type="button" class="adWho" data-view-agent="' + esc(x.agent) + '">' + esc(nm(x.agent)) + '</button><div class="adMeta">' + esc(x.type) + (x.outcome && x.outcome !== 'Updated' ? ' · <b class="' + x.kind + '">' + esc(x.outcome) + '</b>' : '') + (x.flag ? ' · ' + esc(flagText(x.flag)) : '') + (x.edited ? ' · edited ' + clock(x.edited) : '') + (x.follow ? ' · follow up ' + esc(nice(String(x.follow).slice(0, 10), { weekday: undefined })) : '') + '</div>' +
+            (x.note ? '<div class="adNote">' + esc(x.note.length > 260 ? x.note.slice(0, 257) + '…' : x.note) + '</div>' : '') + '</div></li>';
+        }).join('') + '</ol>' + (rows.length ? '' : '<div class="adEmpty">None of these on this day.</div>') + (rows.length > show.length ? '<button type="button" class="adB" data-ad="all">Show all ' + rows.length + '</button>' : '');
+    }
+    host.innerHTML = '<div class="adHead"><h3>Amanda’s log · ' + (isToday ? 'Today' : esc(nice(S.day))) + '</h3><div class="adNav"><button type="button" class="adB" data-ad="day:' + add(S.day, -1) + '" aria-label="Previous day">‹</button><input type="date" aria-label="Choose a day" max="' + t + '" value="' + S.day + '"><button type="button" class="adB" data-ad="day:' + add(S.day, 1) + '" aria-label="Next day"' + (isToday ? ' disabled' : '') + '>›</button>' + (isToday ? '' : '<button type="button" class="adB" data-ad="day:' + t + '">Today</button>') + '</div></div>' + body +
+      (S.at && isToday ? '<div class="adMeta" style="margin-top:8px">Checked ' + clock(S.at) + '. Updates every minute. Times are when she saved each entry.</div>' : '');
+  }
+  function load(quiet) {
+    var seq = ++S.seq, day = S.day; if (!quiet) { S.data = null; S.error = ''; render(); }
+    return dSb(query(day)).then(function (rows) {
+      var d = build(rows, day); if (d.list.length) return [d, null];
+      return dSb('amanda_activities?select=id,agent_name,act_type,act_date,outcome,notes,created_at&act_date=lt.' + day + '&order=act_date.desc,created_at.desc&limit=200').then(function (r) {
+        var a = (r || []).filter(hers)[0], at = a && utc(a.created_at); return [d, a ? { day: a.act_date, agent: a.agent_name, time: dayOf(at) === a.act_date ? clock(at) : '' } : null];
+      });
+    }).then(function (r) { if (seq !== S.seq) return; S.data = r[0]; S.prior = r[1]; S.error = ''; S.at = new Date(); render(); })
+      .catch(function () { if (seq !== S.seq) return; if (!quiet || !S.data) { S.error = '1'; render(); } });
+  }
+  function go(day) { if (!/^\d{4}-\d\d-\d\d$/.test(day) || day > today()) return; S.day = day; S.all = false; S.filter = 'all'; load(); }
+  function mount() {
+    var at = doc.getElementById('homeAmandaToday'); if (!at || doc.getElementById('amandaDay')) return !!at;
+    var st = doc.createElement('style'); st.textContent = CSS; doc.head.appendChild(st);
+    at.insertAdjacentHTML('afterend', '<section id="amandaDay" aria-label="Amanda’s activity log"></section>');
+    var host = doc.getElementById('amandaDay');
+    host.addEventListener('click', function (e) { var b = e.target.closest('[data-ad]'); if (!b) return; var v = b.getAttribute('data-ad').split(':'); if (v[0] === 'day') go(v[1]); else if (v[0] === 'filter') { S.filter = v[1]; S.all = false; render(); } else if (v[0] === 'all') { S.all = true; render(); } else load(); });
+    host.addEventListener('change', function (e) { if (e.target.type === 'date') go(e.target.value); });
+    S.day = today(); load(); var shown = S.day;
+    setInterval(function () { if (doc.hidden) return; var t = today(); if (S.day === shown && t !== shown) { shown = t; go(t); return; } shown = t; if (S.day === t && !(host.contains(doc.activeElement) && doc.activeElement.type === 'date')) load(true); }, 60000);
+    return true;
+  }
+  function start() { if (mount()) return; var n = 0, i = setInterval(function () { if (mount() || ++n > 60) clearInterval(i); }, 250); }
+  if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', start); else start();
+})(typeof window !== 'undefined' ? window : globalThis);
