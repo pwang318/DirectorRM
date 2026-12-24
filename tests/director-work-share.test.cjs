@@ -1,0 +1,11 @@
+const assert=require('node:assert/strict'),{resolveAgent,toRecord}=require('../director-work-share.js');
+const P=[{agent_name:'HEATHER MINIER'},{agent_name:'HEATHER HENRY-MINOR',display_name:'Heather Henry-Minor'},{agent_name:'GEORGENA XAMMAR',display_name:'Georgena Starr'},{agent_name:'GEORGENA STARR',display_name:'__HIDDEN__'},{agent_name:'OLD ONE',relationship_status:'inactive'}];
+assert.equal(resolveAgent('Heather Minier',P),'HEATHER MINIER');assert.equal(resolveAgent('Minier, Heather',P),'HEATHER MINIER');assert.equal(resolveAgent('georgena starr',P),'GEORGENA XAMMAR');
+assert.equal(resolveAgent('Heather',P),'','a partial name is never guessed');assert.equal(resolveAgent('Old One',P),'','inactive records are not matched');
+const x={id:'w1',agent:'Pat',type:'Strategic Meeting',outcome:'Follow-up Needed',notes:'Talked about spring.',followup:'2027-01-05',createdAt:'2026-12-24T15:00:00Z',when:'2026-12-23',contact:'spoke'};
+const r=toRecord(x,'PAT');assert.equal(r.details.interactionDate,'2026-12-23');assert.equal(r.status,'Action Required');assert.equal(r.due_date,'2027-01-05');assert.equal(r.lp_name,'Nyny');assert.ok(r.details.action);assert.equal(r.details.originalNotes,r.notes);assert.equal(r.details.teamSummary,x.notes);
+assert.match(toRecord({...x,contact:'attempt'},'PAT').details.meetingType,/email|text|voicemail/i);assert.match(toRecord({...x,contact:'none'},'PAT').details.meetingType,/no new contact/i);
+const old=toRecord({...x,contact:undefined,when:undefined,followup:''},'PAT');assert.match(old.details.contactDateBasis,/^Note recorded 2026-12-24/,'older entries never become a conversation date');assert.equal(old.status,'Complete');
+const priv=toRecord({...x,visibility:'private'},'PAT');assert.equal(priv.details.visibility,'private');assert.equal(priv.details.teamSummary,'');
+assert.notEqual(toRecord(x,'').details.recordType,'interaction');
+console.log('Log my work: name matching, dates, contact type and privacy passed.');

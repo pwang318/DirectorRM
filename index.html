@@ -1693,7 +1693,8 @@ function saveForm(form,key){
  if(key===WORK_KEY){const follow=form.elements.followup;if(follow){follow.dataset.manual='';follow.dataset.autoValue=''}updateWorkSuggestion()}
  closeModal(key===WORK_KEY?'workModal':key===FEEDBACK_KEY?'feedbackModal':'coachModal');
  const activeRange=document.querySelector('[data-range].active');renderWhoNeeds(activeRange?activeRange.dataset.range:'month');
- if(key===WORK_KEY&&window.__directorDashboard)rebuildDirectorDashboardFromCurrent(); toastMsg(key===WORK_KEY?'Director work saved':key===FEEDBACK_KEY?'Agent feedback saved':'Coaching note saved');
+ if(key===WORK_KEY&&window.__directorDashboard)rebuildDirectorDashboardFromCurrent(); if(key===WORK_KEY&&window.DirectorWorkShare){DirectorWorkShare.share([o.id]);return}
+ toastMsg(key===WORK_KEY?'Director work saved':key===FEEDBACK_KEY?'Agent feedback saved':'Coaching note saved');
 }
 function parseLocalDate(v){
  if(!v)return null; const p=v.split('-').map(Number);
@@ -1721,7 +1722,7 @@ function openMyActivity(){
  const work=DirectorActivity.ensureActivityIds(saved(WORK_KEY));put(WORK_KEY,work);
  $('drawerTitle').textContent='My Activity';
  $('drawerSummary').textContent=work.length?work.length+' Director activit'+(work.length===1?'y':'ies')+' logged. Newest entries appear first.':'No Director activity has been logged in this browser yet.';
- $('drawerResults').innerHTML=work.length?DirectorActivity.newestFirst(work).map(x=>`<div class="result"><div class="resultTop"><div><h3>${esc(directorDisplayName(x.agent||'Unassigned'))}</h3><div class="meta">${esc(x.type||'Director Activity')} · ${esc(x.outcome||'')}</div></div><span class="pill good">${esc(x.date||'')}</span></div>${x.notes?`<div class="meta">${esc(x.notes)}</div>`:''}${x.followup?`<div class="meta"><b>Follow-up:</b> ${esc(x.followup)}</div>`:''}<div class="actions"><button data-log-agent="${esc(x.agent||'')}">Log Another</button><button data-delete-work="${esc(x.id)}" style="color:#9f3540;border-color:#efc6ca">Delete</button></div></div>`).join(''):'<div class="result"><h3>No activity yet.</h3><div class="meta">Use Log My Work and every saved entry will appear here.</div></div>';
+ $('drawerResults').innerHTML=work.length?(window.DirectorWorkShare?DirectorWorkShare.bar(work):'')+DirectorActivity.newestFirst(work).map(x=>`<div class="result"><div class="resultTop"><div><h3>${esc(directorDisplayName(x.agent||'Unassigned'))}</h3><div class="meta">${esc(x.type||'Director Activity')} · ${esc(x.outcome||'')}</div></div><span class="pill good">${esc(x.date||'')}</span></div>${x.notes?`<div class="meta">${esc(x.notes)}</div>`:''}${x.followup?`<div class="meta"><b>Follow-up:</b> ${esc(x.followup)}</div>`:''}${window.DirectorWorkShare?DirectorWorkShare.badge(x):''}<div class="actions"><button data-log-agent="${esc(x.agent||'')}">Log Another</button><button data-delete-work="${esc(x.id)}" style="color:#9f3540;border-color:#efc6ca">Delete</button></div></div>`).join(''):'<div class="result"><h3>No activity yet.</h3><div class="meta">Use Log My Work and every saved entry will appear here.</div></div>';
  closeAllOverlays();safeClass('drawerBack','add','open');document.body.style.overflow='hidden';
 }
 function openDefinitions(){
@@ -1739,7 +1740,7 @@ function addDefinitionsButton(){
 function deleteWorkActivity(id){
  const current=DirectorActivity.ensureActivityIds(saved(WORK_KEY)),target=current.find(x=>String(x.id)===String(id));
  if(!target)return;
- if(!window.confirm('Delete this activity for '+(target.agent||'this relationship')+'?'))return;
+ if(!window.confirm((target.sharedId?'Remove this from this device? The shared record for ':'Delete this activity for ')+(target.agent||'this relationship')+(target.sharedId?' stays.':'?')))return;
  put(WORK_KEY,DirectorActivity.removeActivity(current,id));renderSaved();
  renderWhoNeeds(window.__directorSelectedRange||'month');openMyActivity();toastMsg('Activity deleted');
 }
@@ -3031,6 +3032,7 @@ body:has(#view-impact.active) #directorTrackerDiagnostics,body:has(#view-executi
 <script defer src="./director-session-2027.js?v=20261218a"></script>
 <script defer src="./rm-tier-goals-2027.js?v=20261222-leads"></script>
 <script defer src="./rm-2027-director.js?v=20261222-leads"></script>
-<script defer src="./director-relationships.js?v=20261223b"></script>
+<script defer src="./director-relationships.js?v=20261224a"></script>
+<script defer src="./director-work-share.js?v=20261224a"></script>
 <script defer src="./rm-language-2027.js?v=20261218-rm2027c"></script>
 </body></html>
