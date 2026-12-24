@@ -18,8 +18,10 @@ jobs:
       - run: node tests/director-work-share.test.cjs
       - run: node tests/amanda-followups.test.cjs
       - run: node tests/amanda-day.test.cjs
+      - run: node tests/rm-b-path.test.cjs
       - run: npm install --no-save --package-lock=false playwright
       - run: npx playwright install --with-deps chromium
       - run: node tests/browser.cjs
       - run: node tests/rm-sync-browser.cjs
       - run: node tests/director-work-share.browser.cjs
+      - run: node tests/director-lanes.browser.cjs
