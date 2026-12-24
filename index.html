@@ -1,6 +1,6 @@
   
  <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><script src="./team-gate.js?v=20261222-1"></script><script src="./amanda-followups.js?v=20261224b"></script><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en"><head><meta charset="utf-8"><script src="./team-gate.js?v=20261222-1"></script><script src="./amanda-followups.js?v=20261224c"></script><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Director Growth & Impact</title><meta name="director-version" content="director-focus-v18-20261111">
 <style>
 :root{--navy:#102f56;--blue:#2f6fed;--ink:#172235;--muted:#6e7a8e;--line:#e4e9f1;--bg:#f6f8fb;--card:#fff;--green:#168a5b;--amber:#b97a11;--red:#bf4650;--soft:#eef4ff}*{box-sizing:border-box}body{margin:0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;background:var(--bg);color:var(--ink);font-weight:400}button,input,select,textarea{font:inherit}.app{display:grid;grid-template-columns:220px 1fr;min-height:100vh}.side{background:var(--navy);color:#fff;padding:24px 16px;position:sticky;top:0;height:100vh}.brand{font-size:19px;font-weight:600;margin:0 8px 22px}.trackerSwitch{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:18px}.trackerSwitch a{display:flex;align-items:center;justify-content:center;min-height:39px;border:1px solid #ffffff2c;border-radius:10px;color:#dce7f7;text-decoration:none;font-size:11px;font-weight:500}.trackerSwitch a.current{background:#fff;color:var(--navy)}.quickActions{display:grid;gap:8px;margin-bottom:18px}.quickActions button{border:1px solid #ffffff35;background:#fff;color:var(--navy);padding:10px 12px;border-radius:10px;cursor:pointer;font-size:12px;font-weight:550;text-align:left}.quickActions button+button{background:#ffffff12;color:#fff}.nav{display:grid;gap:6px}.nav button{border:0;background:transparent;color:#dce7f7;text-align:left;padding:10px 12px;border-radius:9px;cursor:pointer;font-size:12px;font-weight:450}.nav button:hover,.nav button.active{background:#ffffff17;color:#fff}.side small{display:block;color:#afc0d7;margin:22px 10px 0;line-height:1.5}.main{padding:28px;max-width:1500px;width:100%;margin:auto}.top{display:flex;justify-content:space-between;gap:18px;align-items:flex-start;margin-bottom:18px}.top h1{margin:0;font-size:27px;font-weight:600;letter-spacing:-.02em}.top p{margin:5px 0;color:var(--muted);font-size:13px}.controlbar{display:flex;gap:9px;align-items:center;flex-wrap:wrap}.range{display:flex;background:#fff;border:1px solid var(--line);padding:4px;border-radius:11px}.range button{border:0;background:transparent;color:var(--muted);padding:7px 10px;border-radius:8px;cursor:pointer;font-size:11px;font-weight:500}.range button.active{background:var(--navy);color:#fff}.attentionBtn{border:1px solid #efc6ca;background:#fff5f6;color:#9f3540;border-radius:11px;padding:9px 11px;font-size:11px;font-weight:600;cursor:pointer}.grid{display:grid;gap:14px}.kpis{grid-template-columns:1.45fr repeat(5,1fr)}.card,.module{background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 3px 14px #17304d0a}.card{padding:17px}.click,.module{cursor:pointer;transition:.16s transform,.16s box-shadow,.16s border}.click:hover,.module:hover{transform:translateY(-2px);box-shadow:0 9px 24px #17304d15;border-color:#bfd0ed}.label{font-size:11px;font-weight:550;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}.big{font-size:27px;font-weight:650;margin-top:7px}.delta{font-size:12px;font-weight:500;margin-top:4px}.up{color:var(--green)}.down{color:var(--red)}.hint{font-size:11px;color:#8a95a6;margin-top:8px}.whoNeeds{margin-top:18px;padding:18px 20px;cursor:pointer}
@@ -2340,6 +2340,7 @@ function dAmandaRelationshipAllowed(name,profile,ownerRows){
  const rms=(Array.isArray(ownerRows)?ownerRows:[]).filter(row=>row&&norm(row.agent_name)===key).map(row=>norm(row.rm));
  if(rms.includes('nyny'))return false;
  if(rms.includes('amanda'))return true;
+ if(!rms.length&&!p.agent_name)return false; // a one-off file contact, not a saved relationship
  if(directorNames.has(key)||directorGroups.some(group=>organization.includes(group))||relationshipType==='strategic_partner'||['CHANNEL','A','B'].includes(tier))return false;
  return tier==='C'||tier==='';
 }
@@ -2384,12 +2385,11 @@ function dTodayPaint(id,value,status){ const el=$(id);if(!el)return;
 async function loadAmandaTodayCoach(){
  const date=dLocalDate(new Date());
  try{
-   const [rows,due,profiles,owners,history]=await Promise.all([
+   const [rows,profiles,owners,{due,history}]=await Promise.all([
      dSb('amanda_activities?select=*&act_date=eq.'+encodeURIComponent(date)+'&order=created_at.desc&limit=3000'),
-     dSb('amanda_activities?select=*&follow_up_date=not.is.null&follow_up_date=lte.'+encodeURIComponent(date)+'&order=follow_up_date.asc&limit=1000'),
      dSb('agent_profiles?select=*&limit=5000').catch(()=>[]),
      dSb('agent_assignments?select=agent_name,rm&limit=5000').catch(()=>[]),
-     AmandaFollowups.history(dSb)
+     AmandaFollowups.source(dSb,date)
    ]);
    const profilesByName=dProfileByName(profiles);
    const all=DirectorPage.filterCreditedActivities(rows,dAmanda);
@@ -2435,13 +2435,12 @@ async function loadAmandaExecutionLive(k){
  keys.forEach(x=>dPaintCard(x,'Loading…',b.label,'Reading RM activity'));
  try{
   const lookback=new Date();lookback.setDate(lookback.getDate()-35);const look=dLocalDate(lookback),today=dLocalDate(new Date());
-  const [all,profiles,overdue,campaignActs,owners,history]=await Promise.all([
+  const [all,profiles,campaignActs,owners,{due:overdue,history}]=await Promise.all([
    dSb('amanda_activities?select=id,agent_name,act_type,act_date,outcome,notes,follow_up_date,created_at&act_date=gte.'+b.start+'&act_date=lte.'+b.end+'&order=act_date.desc&limit=5000'),
    dSb('agent_profiles?select=*&limit=5000').catch(()=>[]),
-   dSb('amanda_activities?select=id,agent_name,act_type,act_date,outcome,notes,follow_up_date&follow_up_date=not.is.null&follow_up_date=lte.'+today+'&order=follow_up_date.asc&limit=1000').catch(()=>[]),
    dSb('amanda_activities?select=id,agent_name,act_type,act_date,outcome,notes,follow_up_date,created_at&act_date=gte.'+look+'&order=act_date.desc&limit=5000').catch(()=>[]),
    dSb('agent_assignments?select=agent_name,rm&limit=5000').catch(()=>[]),
-   AmandaFollowups.history(dSb)
+   AmandaFollowups.source(dSb,today)
   ]);
   const rows=DirectorPage.filterCreditedActivities(all,dAmanda),profileMap={};(profiles||[]).forEach(p=>profileMap[String(p.agent_name||'').trim().toLowerCase()]=p);
   const sig=a=>dSignals(a);

@@ -27,5 +27,14 @@
     var out = [], q = 'amanda_activities?select=agent_name,act_date,act_type&act_date=gte.' + START + '&act_type=not.in.(%22Cold%20Calls%22,%22Funded%20Unit%20Snapshot%22,%22Tuesday%20Call%20Plan%20Snapshot%22,%22Transaction%20Snapshot%22,%22LP%20Tuesday%20File%20Update%22,%22Tuesday%20Contact%20Classification%22,%22Transaction%20Contact%20Override%22,%22Relationship%20Ownership%20Confirmation%22,%22New%20Contract%22,%22Clear%20to%20Close%22)&order=id.asc&limit=1000&offset=';
     return (function page(o) { return get(q + o).then(function (r) { out = out.concat(r || []); return r && r.length === 1000 && o < 20000 ? page(o + 1000) : out; }); })(0);
   }
-  return { open: open, history: history };
+  // One shared request for every place that shows this count. A failure is retried once and then reported, never shown as zero.
+  var held = null;
+  function source(get, today) {
+    if (held && held.day === today && Date.now() - held.at < 30000) return held.job;
+    var ask = function () { return Promise.all([get('amanda_activities?select=id,agent_name,act_type,act_date,outcome,notes,follow_up_date&follow_up_date=gte.' + START + '&follow_up_date=lte.' + today + '&order=follow_up_date.asc&limit=1000'), history(get)]).then(function (r) { return { due: r[0], history: r[1] }; }); };
+    var mine = { day: today, at: Date.now() }; held = mine;
+    mine.job = ask().catch(function () { return ask(); }).catch(function (e) { if (held === mine) held = null; throw e; });
+    return mine.job;
+  }
+  return { open: open, history: history, source: source };
 });
