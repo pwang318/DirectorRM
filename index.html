@@ -1,6 +1,6 @@
   
  <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><script src="./team-gate.js?v=20261222-1"></script><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en"><head><meta charset="utf-8"><script src="./team-gate.js?v=20261222-1"></script><script src="./amanda-followups.js?v=20261224b"></script><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Director Growth & Impact</title><meta name="director-version" content="director-focus-v18-20261111">
 <style>
 :root{--navy:#102f56;--blue:#2f6fed;--ink:#172235;--muted:#6e7a8e;--line:#e4e9f1;--bg:#f6f8fb;--card:#fff;--green:#168a5b;--amber:#b97a11;--red:#bf4650;--soft:#eef4ff}*{box-sizing:border-box}body{margin:0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;background:var(--bg);color:var(--ink);font-weight:400}button,input,select,textarea{font:inherit}.app{display:grid;grid-template-columns:220px 1fr;min-height:100vh}.side{background:var(--navy);color:#fff;padding:24px 16px;position:sticky;top:0;height:100vh}.brand{font-size:19px;font-weight:600;margin:0 8px 22px}.trackerSwitch{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:18px}.trackerSwitch a{display:flex;align-items:center;justify-content:center;min-height:39px;border:1px solid #ffffff2c;border-radius:10px;color:#dce7f7;text-decoration:none;font-size:11px;font-weight:500}.trackerSwitch a.current{background:#fff;color:var(--navy)}.quickActions{display:grid;gap:8px;margin-bottom:18px}.quickActions button{border:1px solid #ffffff35;background:#fff;color:var(--navy);padding:10px 12px;border-radius:10px;cursor:pointer;font-size:12px;font-weight:550;text-align:left}.quickActions button+button{background:#ffffff12;color:#fff}.nav{display:grid;gap:6px}.nav button{border:0;background:transparent;color:#dce7f7;text-align:left;padding:10px 12px;border-radius:9px;cursor:pointer;font-size:12px;font-weight:450}.nav button:hover,.nav button.active{background:#ffffff17;color:#fff}.side small{display:block;color:#afc0d7;margin:22px 10px 0;line-height:1.5}.main{padding:28px;max-width:1500px;width:100%;margin:auto}.top{display:flex;justify-content:space-between;gap:18px;align-items:flex-start;margin-bottom:18px}.top h1{margin:0;font-size:27px;font-weight:600;letter-spacing:-.02em}.top p{margin:5px 0;color:var(--muted);font-size:13px}.controlbar{display:flex;gap:9px;align-items:center;flex-wrap:wrap}.range{display:flex;background:#fff;border:1px solid var(--line);padding:4px;border-radius:11px}.range button{border:0;background:transparent;color:var(--muted);padding:7px 10px;border-radius:8px;cursor:pointer;font-size:11px;font-weight:500}.range button.active{background:var(--navy);color:#fff}.attentionBtn{border:1px solid #efc6ca;background:#fff5f6;color:#9f3540;border-radius:11px;padding:9px 11px;font-size:11px;font-weight:600;cursor:pointer}.grid{display:grid;gap:14px}.kpis{grid-template-columns:1.45fr repeat(5,1fr)}.card,.module{background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 3px 14px #17304d0a}.card{padding:17px}.click,.module{cursor:pointer;transition:.16s transform,.16s box-shadow,.16s border}.click:hover,.module:hover{transform:translateY(-2px);box-shadow:0 9px 24px #17304d15;border-color:#bfd0ed}.label{font-size:11px;font-weight:550;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}.big{font-size:27px;font-weight:650;margin-top:7px}.delta{font-size:12px;font-weight:500;margin-top:4px}.up{color:var(--green)}.down{color:var(--red)}.hint{font-size:11px;color:#8a95a6;margin-top:8px}.whoNeeds{margin-top:18px;padding:18px 20px;cursor:pointer}
@@ -610,7 +610,7 @@ body{background:var(--bg)}.app{grid-template-columns:224px minmax(0,1fr)}.side{b
  <details class="simpleReportDetails"><summary>Exports &amp; backups</summary><p class="meta">Saved check-ins stay in this browser. Download a backup to move them to another device.</p><div class="trendReportActions"><button class="btn" id="exportDirectorScoreHistory" type="button">Download CSV</button><button class="btn" id="exportDirectorScoreBackup" type="button">Download backup</button><label class="btn importLabel" for="importDirectorScoreBackup">Import backup</label><input id="importDirectorScoreBackup" type="file" accept="application/json,.json" hidden></div></details>
 </div><div class="grid three"><div class="card click" data-drill="protected"><div class="label">At-Risk Protected</div><div class="big" id="impactProtectedCount">0</div></div><div class="card click" data-drill="strategic"><div class="label">Strategic / Builder</div><div class="big" id="impactStrategicCount">0</div></div><div class="card click" data-drill="escalations"><div class="label">Experience Items Routed</div><div class="big" id="impactRoutedCount">0</div></div></div><div class="section"><div class="card"><div class="label">Recent Director Work Logged</div><div id="workSavedPreview" class="savedPreview"></div></div></div></section>
 <section class="view" id="view-priorities"><div class="viewHead"><h2>Priorities</h2><button class="backBtn" data-view="overview">← Overview</button></div><div class="grid three"><div class="card click" data-drill="whoNeeds"><div class="label">My Accounts Needing Attention</div><div class="big" id="priorityFocusCount">0</div><div class="hint">A, B, Channel and Builder</div></div><div class="card click" data-drill="leadership"><div class="label">Needs Leadership</div><div class="big" id="priorityLeadershipCount">0</div></div><div class="card click" data-drill="wins"><div class="label">Wins</div><div class="big" id="priorityWinsCount">0</div></div></div><div class="section"><h3>Upcoming Follow-Ups</h3><div class="grid three"><div class="card click" data-drill="upcoming7"><div class="label">Next 7 Days</div><div class="big" id="directorUpcoming7Count">—</div></div><div class="card click" data-drill="upcoming14"><div class="label">Next 14 Days</div><div class="big" id="directorUpcoming14Count">—</div></div><div class="card click" data-drill="upcoming30"><div class="label">Next 30 Days</div><div class="big" id="directorUpcoming30Count">—</div></div></div></div></section>
-<div class="footer">Director Growth & Impact · LP and RM records refresh from the shared tracker source · Director notes remain private to this browser</div></main></div>
+<div class="footer">Director Growth & Impact · LP and RM records refresh from the shared tracker source · Log my work saves to shared records after Director sign-in · Feedback and coaching notes stay on this device</div></main></div>
 
 <div class="drawerBack" id="drawerBack"><div class="drawer"><div class="drawerHead"><h2 id="drawerTitle">Details</h2><button class="close" id="closeDrawer">×</button></div><div class="drawerBody"><div class="summary" id="drawerSummary"></div><div id="drawerResults"></div></div></div></div>
 <div class="modalBack" id="workModal"><div class="modal"><div class="modalHead"><h2>Log My Work</h2><button class="close" data-close="workModal">×</button></div><div class="modalBody"><form id="workForm"><div class="formGrid"><div class="field"><label>Agent / Relationship</label><input name="agent" required placeholder="Agent or relationship name"></div><div class="field"><label>Work Type</label><select name="type" required><option value="">Choose…</option><option>A/B/Channel Relationship Touch</option><option>Strategic Meeting</option><option>Builder / Strategic Partner</option><option>At-Risk Intervention</option><option>Escalation</option><option>Warm Introduction</option><option>Growth Opportunity</option><option>Leadership / Process Work</option><option>Other Director Activity</option></select></div><div class="field"><label>Outcome</label><select name="outcome"><option>Completed</option><option>Follow-up Needed</option><option>Relationship Protected</option><option>Relationship Advanced</option><option>Routed to Leadership</option><option>Monitoring</option></select></div><div class="field"><label>Follow-up Date</label><input name="followup" type="date"></div><div class="field full"><label>What I did / Notes</label><textarea name="notes" required></textarea></div></div><div class="formActions"><button class="btn" type="button" data-close="workModal">Cancel</button><button class="btn primary" type="submit">Save Director Work</button></div></form></div></div></div>
@@ -1663,7 +1663,7 @@ function renderSaved(){
  syncRealDrills();
  const w=DirectorActivity.ensureActivityIds(saved(WORK_KEY)),f=saved(FEEDBACK_KEY),wp=$('workSavedPreview'),fp=$('feedbackSavedPreview');
  put(WORK_KEY,w);
- wp.innerHTML=w.length?w.slice(-5).reverse().map(x=>`<div class="savedItem"><b>${esc(directorDisplayName(x.agent))}</b> · ${esc(x.type)}<div class="meta">${esc(x.outcome)} · ${esc(x.date)}</div></div>`).join(''):'<div class="meta">No Director work logged in this browser yet.</div>';
+ wp.innerHTML=w.length?w.slice(-5).reverse().map(x=>`<div class="savedItem"><b>${esc(directorDisplayName(x.agent))}</b> · ${esc(x.type)}<div class="meta">${esc(x.outcome)} · ${esc(x.date)}</div></div>`).join(''):'<div class="meta">No Director work logged on this device yet.</div>';
  fp.innerHTML=f.length?f.slice(-5).reverse().map(x=>`<div class="savedItem"><b>${esc(directorDisplayName(x.agent))}</b> · ${esc(x.lp)}<div class="meta">${esc(x.category)} · ${esc(x.status)} · Shared with management: ${esc(x.sharedMgmt)}${x.repeat==='Yes'?' · Repeat issue':''}</div></div>`).join(''):'<div class="meta">No feedback saved in this browser yet.</div>';
  const c=saved(COACH_KEY),cp=$('coachSavedPreview');
  if(cp)cp.innerHTML=c.length?c.slice(-8).reverse().map(x=>`<div class="coachItem"><b>${esc(x.type)}</b> · ${esc(x.date)}${x.followup?' · Follow up '+esc(x.followup):''}<div class="meta">${esc(x.note)}${x.next?' · Next: '+esc(x.next):''}</div></div>`).join(''):'<div class="meta">No coaching notes saved yet.</div>';
@@ -1721,7 +1721,7 @@ function renderWhoNeeds(k){
 function openMyActivity(){
  const work=DirectorActivity.ensureActivityIds(saved(WORK_KEY));put(WORK_KEY,work);
  $('drawerTitle').textContent='My Activity';
- $('drawerSummary').textContent=work.length?work.length+' Director activit'+(work.length===1?'y':'ies')+' logged. Newest entries appear first.':'No Director activity has been logged in this browser yet.';
+ $('drawerSummary').textContent=work.length?work.length+' Director activit'+(work.length===1?'y':'ies')+' logged. Newest entries appear first.':'No Director activity has been logged on this device yet.';
  $('drawerResults').innerHTML=work.length?(window.DirectorWorkShare?DirectorWorkShare.bar(work):'')+DirectorActivity.newestFirst(work).map(x=>`<div class="result"><div class="resultTop"><div><h3>${esc(directorDisplayName(x.agent||'Unassigned'))}</h3><div class="meta">${esc(x.type||'Director Activity')} · ${esc(x.outcome||'')}</div></div><span class="pill good">${esc(x.date||'')}</span></div>${x.notes?`<div class="meta">${esc(x.notes)}</div>`:''}${x.followup?`<div class="meta"><b>Follow-up:</b> ${esc(x.followup)}</div>`:''}${window.DirectorWorkShare?DirectorWorkShare.badge(x):''}<div class="actions"><button data-log-agent="${esc(x.agent||'')}">Log Another</button><button data-delete-work="${esc(x.id)}" style="color:#9f3540;border-color:#efc6ca">Delete</button></div></div>`).join(''):'<div class="result"><h3>No activity yet.</h3><div class="meta">Use Log My Work and every saved entry will appear here.</div></div>';
  closeAllOverlays();safeClass('drawerBack','add','open');document.body.style.overflow='hidden';
 }
@@ -2336,10 +2336,11 @@ function dAmandaRelationshipAllowed(name,profile,ownerRows){
  const directorGroups=['rockford','sam cooper team','thrive'];
  const relationshipType=norm(p.relationship_type),tier=String(p.tier||p.powerbi_level||'').trim().toUpperCase();
  const organization=[p.brokerage,p.team,p.company,p.organization,p.email,p.activity_notes].map(norm).join(' | ');
- if(!key||directorNames.has(key)||directorGroups.some(group=>organization.includes(group))||relationshipType==='strategic_partner'||['CHANNEL','A','B'].includes(tier))return false;
+ if(!key||norm(p.relationship_status)==='inactive'||p.do_not_contact===true)return false;
  const rms=(Array.isArray(ownerRows)?ownerRows:[]).filter(row=>row&&norm(row.agent_name)===key).map(row=>norm(row.rm));
  if(rms.includes('nyny'))return false;
  if(rms.includes('amanda'))return true;
+ if(directorNames.has(key)||directorGroups.some(group=>organization.includes(group))||relationshipType==='strategic_partner'||['CHANNEL','A','B'].includes(tier))return false;
  return tier==='C'||tier==='';
 }
 function dProfileByName(rows){const out={};(Array.isArray(rows)?rows:[]).forEach(p=>{const key=String(p&&p.agent_name||'').trim().toLowerCase().replace(/\s+/g,' ');if(key)out[key]=p});return out}
@@ -2383,15 +2384,16 @@ function dTodayPaint(id,value,status){ const el=$(id);if(!el)return;
 async function loadAmandaTodayCoach(){
  const date=dLocalDate(new Date());
  try{
-   const [rows,due,profiles,owners]=await Promise.all([
+   const [rows,due,profiles,owners,history]=await Promise.all([
      dSb('amanda_activities?select=*&act_date=eq.'+encodeURIComponent(date)+'&order=created_at.desc&limit=3000'),
      dSb('amanda_activities?select=*&follow_up_date=not.is.null&follow_up_date=lte.'+encodeURIComponent(date)+'&order=follow_up_date.asc&limit=1000'),
      dSb('agent_profiles?select=*&limit=5000').catch(()=>[]),
-     dSb('agent_assignments?select=agent_name,rm&limit=5000').catch(()=>[])
+     dSb('agent_assignments?select=agent_name,rm&limit=5000').catch(()=>[]),
+     AmandaFollowups.history(dSb)
    ]);
    const profilesByName=dProfileByName(profiles);
    const all=DirectorPage.filterCreditedActivities(rows,dAmanda);
-   const dueAmanda=DirectorPage.filterCreditedActivities(due,dAmanda).filter(a=>dAmandaRelationshipAllowed(a.agent_name,{...(profilesByName[String(a.agent_name||'').trim().toLowerCase().replace(/\s+/g,' ')]||{}),activity_notes:a.notes},owners));
+   const dueAmanda=AmandaFollowups.open(DirectorPage.filterCreditedActivities(due,dAmanda),history,date,a=>dAmandaRelationshipAllowed(a.agent_name,{...(profilesByName[String(a.agent_name||'').trim().toLowerCase().replace(/\s+/g,' ')]||{}),activity_notes:a.notes},owners));
    const calls=all.filter(a=>dSignals(a).callAttempt);
    const connections=all.filter(a=>dSignals(a).liveCall&&!/CTC Call|Under Contract Call|Listing Agent Update|Buyer Agent Update|Transaction Update|Loan Client Contact/i.test(a.act_type||''));
    const booked=all.filter(a=>String(a.outcome||'').trim()==='Meeting Scheduled');
@@ -2433,12 +2435,13 @@ async function loadAmandaExecutionLive(k){
  keys.forEach(x=>dPaintCard(x,'Loading…',b.label,'Reading RM activity'));
  try{
   const lookback=new Date();lookback.setDate(lookback.getDate()-35);const look=dLocalDate(lookback),today=dLocalDate(new Date());
-  const [all,profiles,overdue,campaignActs,owners]=await Promise.all([
+  const [all,profiles,overdue,campaignActs,owners,history]=await Promise.all([
    dSb('amanda_activities?select=id,agent_name,act_type,act_date,outcome,notes,follow_up_date,created_at&act_date=gte.'+b.start+'&act_date=lte.'+b.end+'&order=act_date.desc&limit=5000'),
    dSb('agent_profiles?select=*&limit=5000').catch(()=>[]),
    dSb('amanda_activities?select=id,agent_name,act_type,act_date,outcome,notes,follow_up_date&follow_up_date=not.is.null&follow_up_date=lte.'+today+'&order=follow_up_date.asc&limit=1000').catch(()=>[]),
    dSb('amanda_activities?select=id,agent_name,act_type,act_date,outcome,notes,follow_up_date,created_at&act_date=gte.'+look+'&order=act_date.desc&limit=5000').catch(()=>[]),
-   dSb('agent_assignments?select=agent_name,rm&limit=5000').catch(()=>[])
+   dSb('agent_assignments?select=agent_name,rm&limit=5000').catch(()=>[]),
+   AmandaFollowups.history(dSb)
   ]);
   const rows=DirectorPage.filterCreditedActivities(all,dAmanda),profileMap={};(profiles||[]).forEach(p=>profileMap[String(p.agent_name||'').trim().toLowerCase()]=p);
   const sig=a=>dSignals(a);
@@ -2450,7 +2453,7 @@ async function loadAmandaExecutionLive(k){
   const booked=rows.filter(a=>String(a.outcome||'').trim()==='Meeting Scheduled');
   const held=rows.filter(a=>sig(a).meeting);
   const followDone=rows.filter(a=>a.act_type==='New Agent Follow-up'&&!/follow-up needed|requires follow-up/i.test(String(a.outcome||'')));
-  const overdueAmanda=(overdue||[]).filter(dAmanda).filter(a=>dAmandaRelationshipAllowed(a.agent_name,{...(profileMap[String(a.agent_name||'').trim().toLowerCase()]||{}),activity_notes:a.notes},owners));
+  const overdueAmanda=AmandaFollowups.open((overdue||[]).filter(dAmanda),history,today,a=>dAmandaRelationshipAllowed(a.agent_name,{...(profileMap[String(a.agent_name||'').trim().toLowerCase()]||{}),activity_notes:a.notes},owners));
   // Active campaigns = newest New Realtor Meeting per agent in the last 28 days.
   const ca=(campaignActs||[]).filter(dAmanda),latest={};ca.filter(a=>a.act_type==='New Realtor Meeting').forEach(a=>{const key=String(a.agent_name||'').trim().toLowerCase();if(key&&(!latest[key]||String(a.act_date)>String(latest[key].act_date)||(a.act_date===latest[key].act_date&&String(a.created_at||'')>String(latest[key].created_at||''))))latest[key]=a});
   const active=Object.values(latest).filter(m=>{const age=(new Date(today+'T12:00:00')-new Date(m.act_date+'T12:00:00'))/86400000;return age>=0&&age<28});
