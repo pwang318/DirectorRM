@@ -40,7 +40,7 @@
   }
   if (typeof module !== 'undefined' && module.exports) { module.exports = { build: build, query: query, midnight: midnight, clean: clean, add: add }; return; }
 
-  var doc = global.document, S = { day: '', filter: 'all', all: false, data: null, prior: null, error: '', at: null, seq: 0 };
+  var doc = global.document, S = { day: '', filter: 'all', all: false, data: null, prior: null, recap: null, recapErr: false, error: '', at: null, seq: 0 };
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function today() { return dayOf(new Date()); }
   function nice(d, o) { return new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', Object.assign({ timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric' }, o)); }
@@ -50,11 +50,12 @@
   var CSS = '#amandaDay{margin-top:14px;border:1px solid var(--line);border-radius:14px;background:#fff;padding:14px}#amandaDay .adHead{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between}#amandaDay h3{margin:0;font-size:17px}#amandaDay .adNav{display:flex;gap:6px;align-items:center}' +
     '#amandaDay button.adB,#amandaDay input{min-height:40px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);padding:6px 11px;font-size:14px;cursor:pointer}#amandaDay input{font-size:16px}#amandaDay .adB[aria-pressed=true]{background:var(--navy);color:#fff}#amandaDay .adB:disabled{opacity:.4}#amandaDay .adSum{margin:10px 0;font-size:14px;line-height:1.45}' +
     '#amandaDay .adChips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}#amandaDay ol{list-style:none;margin:0;padding:0}#amandaDay li{display:grid;grid-template-columns:74px minmax(0,1fr);gap:2px 10px;padding:11px 0;border-top:1px solid var(--line)}#amandaDay time{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;padding-top:2px}' +
-    '#amandaDay .adWho{border:0;background:none;padding:0;font:inherit;font-weight:650;font-size:15px;color:var(--ink);text-align:left;cursor:pointer;overflow-wrap:anywhere}#amandaDay .adMeta{font-size:13px;color:var(--muted);line-height:1.45}#amandaDay .adMeta b.talked{color:#25664f}#amandaDay .adMeta b.attempt{color:#8f5b0c}#amandaDay .adNote{font-size:14px;line-height:1.45;overflow-wrap:anywhere;margin-top:3px}#amandaDay .adEmpty{padding:14px 0;font-size:15px;line-height:1.5}';
+    '#amandaDay .adWho{border:0;background:none;padding:0;font:inherit;font-weight:650;font-size:15px;color:var(--ink);text-align:left;cursor:pointer;overflow-wrap:anywhere}#amandaDay .adMeta{font-size:13px;color:var(--muted);line-height:1.45}#amandaDay .adMeta b.talked{color:#25664f}#amandaDay .adMeta b.attempt{color:#8f5b0c}#amandaDay .adNote{font-size:14px;line-height:1.45;overflow-wrap:anywhere;margin-top:3px}#amandaDay .adRecap{margin:10px 0;padding:11px 13px;border-radius:10px;background:var(--soft);font-size:14px;line-height:1.5}#amandaDay .adRecap p{margin:3px 0 9px;white-space:pre-wrap;overflow-wrap:anywhere}#amandaDay .adEmpty{padding:14px 0;font-size:15px;line-height:1.5}';
 
   function render() {
     var host = doc.getElementById('amandaDay'); if (!host) return;
     var t = today(), isToday = S.day === t, D = S.data, body;
+    var recap = !D && !S.error ? '' : S.recapErr ? '<div class="adRecap">Her recap could not load. <button type="button" class="adB" data-ad="reload">Try again</button></div>' : S.recap ? '<div class="adRecap"><b>Her recap</b><p>' + esc(S.recap.did) + '</p>' + (S.recap.needs ? '<b>Stuck or needs from you</b><p>' + esc(S.recap.needs) + '</p>' : '') + '<div class="adMeta">Sent ' + (dayOf(new Date(S.recap.updated_at)) === S.day ? '' : esc(nice(dayOf(new Date(S.recap.updated_at)))) + ' at ') + clock(new Date(S.recap.updated_at)) + '</div></div>' : '<div class="adRecap adMeta">' + (isToday ? 'No recap yet today.' : 'No recap for this day.') + '</div>';
     if (S.error) body = '<div class="adEmpty">Her log could not load. <button type="button" class="adB" data-ad="reload">Try again</button></div>';
     else if (!D) body = '<div class="adEmpty">Loading…</div>';
     else if (!D.list.length) body = '<div class="adEmpty"><b>Nothing logged ' + (isToday ? 'yet today' : 'this day') + '.</b>' + (S.prior ? '<br>Last entry before this: ' + esc(nice(S.prior.day)) + (S.prior.time ? ' at ' + esc(S.prior.time) : '') + ', ' + esc(nm(S.prior.agent)) + '.<br><button type="button" class="adB" style="margin-top:8px" data-ad="day:' + S.prior.day + '">See ' + esc(nice(S.prior.day)) + '</button>' : '') + '</div>';
@@ -67,11 +68,12 @@
             (x.note ? '<div class="adNote">' + esc(x.note.length > 260 ? x.note.slice(0, 257) + '…' : x.note) + '</div>' : '') + '</div></li>';
         }).join('') + '</ol>' + (rows.length ? '' : '<div class="adEmpty">None of these on this day.</div>') + (rows.length > show.length ? '<button type="button" class="adB" data-ad="all">Show all ' + rows.length + '</button>' : '');
     }
-    host.innerHTML = '<div class="adHead"><h3>Amanda’s log · ' + (isToday ? 'Today' : esc(nice(S.day))) + '</h3><div class="adNav"><button type="button" class="adB" data-ad="day:' + add(S.day, -1) + '" aria-label="Previous day">‹</button><input type="date" aria-label="Choose a day" max="' + t + '" value="' + S.day + '"><button type="button" class="adB" data-ad="day:' + add(S.day, 1) + '" aria-label="Next day"' + (isToday ? ' disabled' : '') + '>›</button>' + (isToday ? '' : '<button type="button" class="adB" data-ad="day:' + t + '">Today</button>') + '</div></div>' + body +
+    host.innerHTML = '<div class="adHead"><h3>Amanda’s log · ' + (isToday ? 'Today' : esc(nice(S.day))) + '</h3><div class="adNav"><button type="button" class="adB" data-ad="day:' + add(S.day, -1) + '" aria-label="Previous day">‹</button><input type="date" aria-label="Choose a day" max="' + t + '" value="' + S.day + '"><button type="button" class="adB" data-ad="day:' + add(S.day, 1) + '" aria-label="Next day"' + (isToday ? ' disabled' : '') + '>›</button>' + (isToday ? '' : '<button type="button" class="adB" data-ad="day:' + t + '">Today</button>') + '</div></div>' + recap + body +
       (S.at && isToday ? '<div class="adMeta" style="margin-top:8px">Checked ' + clock(S.at) + '. Updates every minute. Times are when she saved each entry.</div>' : '');
   }
   function load(quiet) {
-    var seq = ++S.seq, day = S.day; if (!quiet) { S.data = null; S.error = ''; render(); }
+    var seq = ++S.seq, day = S.day; if (!quiet) { S.data = null; S.recap = null; S.recapErr = false; S.error = ''; render(); }
+    dSb('rm_daily_recaps?owner=eq.Amanda&work_date=eq.' + day + '&select=did,needs,updated_at&limit=1').then(function (r) { if (seq !== S.seq) return; S.recap = (r || [])[0] || null; S.recapErr = false; render(); }, function () { if (seq !== S.seq) return; S.recapErr = !S.recap; render(); });
     return dSb(query(day)).then(function (rows) {
       var d = build(rows, day); if (d.list.length) return [d, null];
       return dSb('amanda_activities?select=id,agent_name,act_type,act_date,outcome,notes,created_at&act_date=lt.' + day + '&order=act_date.desc,created_at.desc&limit=200').then(function (r) {
