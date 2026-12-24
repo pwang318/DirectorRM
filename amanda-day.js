@@ -42,6 +42,7 @@
   function missing(rows, day, off) { var out = []; for (var i = 7; i > 0; i--) { var d = add(day, -i); if (d >= '2026-12-24' && !off(d) && !(rows || []).some(function (r) { return r.work_date === d; })) out.push(d); } return out; }
   if (typeof module !== 'undefined' && module.exports) { module.exports = { missing: missing, build: build, query: query, midnight: midnight, clean: clean, add: add }; return; }
 
+  global.AmandaDay = { build: build };
   var doc = global.document, S = { day: '', filter: 'all', all: false, data: null, prior: null, recap: null, recapErr: false, late: [], error: '', at: null, seq: 0 };
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function today() { return dayOf(new Date()); }

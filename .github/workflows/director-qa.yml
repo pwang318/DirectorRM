@@ -25,3 +25,4 @@ jobs:
       - run: node tests/rm-sync-browser.cjs
       - run: node tests/director-work-share.browser.cjs
       - run: node tests/director-lanes.browser.cjs
+      - run: node tests/director-week.browser.cjs
