@@ -38,8 +38,8 @@
     var f = function (d) { return d.toISOString().slice(0, 19); };
     return 'amanda_activities?select=id,agent_name,act_type,act_date,outcome,notes,follow_up_date,created_at,edited_at&or=(act_date.eq.' + day + ',and(created_at.gte.' + f(midnight(day)) + ',created_at.lt.' + f(midnight(add(day, 1))) + '))&order=created_at.desc&limit=1000';
   }
-  // Recaps are required every workday from Dec 24, 2026; the past seven days can still be filled in. today is excluded until it is over.
-  function missing(rows, day, off) { var out = []; for (var i = 7; i > 0; i--) { var d = add(day, -i); if (d >= '2026-12-24' && !off(d) && !(rows || []).some(function (r) { return r.work_date === d; })) out.push(d); } return out; }
+  // Recaps are required every workday from Dec 27, 2026; the past seven days can still be filled in. today is excluded until it is over.
+  function missing(rows, day, off) { var out = []; for (var i = 7; i > 0; i--) { var d = add(day, -i); if (d >= '2026-12-27' && !off(d) && !(rows || []).some(function (r) { return r.work_date === d; })) out.push(d); } return out; }
   if (typeof module !== 'undefined' && module.exports) { module.exports = { missing: missing, build: build, query: query, midnight: midnight, clean: clean, add: add }; return; }
 
   global.AmandaDay = { build: build };
