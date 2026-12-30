@@ -70,7 +70,8 @@
     var host = doc.getElementById('amandaDay'); if (!host) return;
     var t = today(), isToday = S.day === t, D = S.data, body;
     var forDaniel = S.recap && String(S.recap.did).startsWith('Submitted to Daniel · Outstanding at closeout\n');
-    var recap = !D && !S.error ? '' : S.recapErr ? '<div class="adRecap">Her recap could not load. <button type="button" class="adB" data-ad="reload">Try again</button></div>' : S.recap ? '<div class="adRecap"><b>Her recap</b><p>' + esc(S.recap.did) + '</p>' + (S.recap.needs ? '<b>' + (forDaniel ? 'Next steps and timing' : 'Stuck or needs from you') + '</b><p>' + esc(S.recap.needs) + '</p>' : '') + '<div class="adMeta">Sent ' + (dayOf(new Date(S.recap.updated_at)) === S.day ? '' : esc(nice(dayOf(new Date(S.recap.updated_at)))) + ' at ') + clock(new Date(S.recap.updated_at)) + '</div></div>' : '<div class="adRecap adMeta">' + (isToday ? 'No recap yet today.' : S.late.indexOf(S.day) >= 0 ? '<b>Recap missing for this day.</b>' : 'No recap for this day.') + '</div>';
+    var sentOn = function (v) { var d = new Date(v); return (dayOf(d) === S.day ? '' : esc(nice(dayOf(d))) + ' at ') + clock(d); }; // first submitted; a later edit is shown beside it
+    var recap = !D && !S.error ? '' : S.recapErr ? '<div class="adRecap">Her recap could not load. <button type="button" class="adB" data-ad="reload">Try again</button></div>' : S.recap ? '<div class="adRecap"><b>Her recap</b><p>' + esc(S.recap.did) + '</p>' + (S.recap.needs ? '<b>' + (forDaniel ? 'Next steps and timing' : 'Stuck or needs from you') + '</b><p>' + esc(S.recap.needs) + '</p>' : '') + '<div class="adMeta">Sent ' + sentOn(S.recap.created_at || S.recap.updated_at) + (S.recap.created_at && sentOn(S.recap.created_at) !== sentOn(S.recap.updated_at) ? ' · edited ' + sentOn(S.recap.updated_at) : '') + '</div></div>' : '<div class="adRecap adMeta">' + (isToday ? 'No recap yet today.' : S.late.indexOf(S.day) >= 0 ? '<b>Recap missing for this day.</b>' : 'No recap for this day.') + '</div>';
     if (S.late.length) recap += '<div class="adRecap adLate"><b>Recaps missing this past week</b><div class="adChips">' + S.late.map(function (d) { return '<button type="button" class="adB" data-ad="day:' + d + '">' + esc(nice(d)) + '</button>'; }).join('') + '</div></div>';
     if (S.error) body = '<div class="adEmpty">Her log could not load. <button type="button" class="adB" data-ad="reload">Try again</button></div>';
     else if (!D) body = '<div class="adEmpty">Loading…</div>';
@@ -91,7 +92,7 @@
   }
   function load(quiet) {
     var seq = ++S.seq, day = S.day; if (!quiet) { S.data = null; S.recap = null; S.recapErr = false; S.error = ''; render(); }
-    dSb('rm_daily_recaps?owner=eq.Amanda&work_date=eq.' + day + '&select=did,needs,updated_at&limit=1').then(function (r) { if (seq !== S.seq) return; S.recap = (r || [])[0] || null; S.recapErr = false; render(); }, function () { if (seq !== S.seq) return; S.recapErr = !S.recap; render(); });
+    dSb('rm_daily_recaps?owner=eq.Amanda&work_date=eq.' + day + '&select=did,needs,created_at,updated_at&limit=1').then(function (r) { if (seq !== S.seq) return; S.recap = (r || [])[0] || null; S.recapErr = false; render(); }, function () { if (seq !== S.seq) return; S.recapErr = !S.recap; render(); });
     var t = today();
     if (global.RM27Availability) Promise.all([dSb('rm_daily_recaps?owner=eq.Amanda&work_date=gte.' + add(t, -7) + '&select=work_date'), dSb('rm_day_blocks?owner=eq.Amanda&work_date=gte.' + add(t, -7) + '&select=owner,work_date,title,block_type,start_time,end_time,updated_at'), dSb('rm_retention_config?key=in.(holidays,amanda_availability)&select=key,value')])
       .then(function (r) { if (seq !== S.seq) return; var c = {}; (r[2] || []).forEach(function (x) { c[x.key] = x.value; }); var A = global.RM27Availability, dates = A.map(c.amanda_availability || {}, r[1] || []); S.late = missing(r[0], t, function (d) { return A.available(d, dates, c.holidays || []) === 0; }); render(); }, function () {});
@@ -118,12 +119,12 @@
       if(!/^\d{4}-\d\d-\d\d$/.test(from)||!/^\d{4}-\d\d-\d\d$/.test(to)||from>to){box.textContent='Choose a valid date range.';return;}
       box.textContent='Loading submissions…';
       try{
-        var rows=await dSb('rm_daily_recaps?owner=eq.Amanda&work_date=gte.'+from+'&work_date=lte.'+to+'&select=work_date,did,needs,updated_at&order=work_date.desc&limit=1000');
+        var rows=await dSb('rm_daily_recaps?owner=eq.Amanda&work_date=gte.'+from+'&work_date=lte.'+to+'&select=work_date,did,needs,created_at,updated_at&order=work_date.desc&limit=1000');
         if(seq!==drSeq)return;
         if(!Array.isArray(rows))throw Error('Invalid response');
         box.innerHTML='<p><b>'+rows.length+' submitted</b></p>'+rows.map(function(r){
           var raw=String(r.did||''),prefix='Submitted to Daniel · Outstanding at closeout\n',divider='\n\nWhy still open\n',i=raw.indexOf(divider),modern=raw.startsWith(prefix)&&i>=0,snap=modern?raw.slice(prefix.length,i):'',reason=modern?raw.slice(i+divider.length):raw,complete=snap==='No outstanding items.';
-          return '<details style="border-top:1px solid var(--line);padding:12px 0"><summary style="cursor:pointer;font-weight:600">'+esc(nice(r.work_date))+' · '+(complete?'All work complete':modern?'Review outstanding work':'Recap')+'</summary><div style="white-space:pre-wrap;overflow-wrap:anywhere;padding:10px 0">'+(modern?'<b>Outstanding at closeout</b><p>'+esc(snap)+'</p>':'')+(complete?'':'<b>'+(modern?'Why still open':'Recap')+'</b><p>'+esc(reason)+'</p><b>Next steps / timing</b><p>'+esc(r.needs||'Not provided')+'</p>')+'<small>Submitted / updated '+esc(nice(dayOf(utc(r.updated_at))))+' '+esc(clock(utc(r.updated_at)))+' ET</small></div></details>';
+          return '<details style="border-top:1px solid var(--line);padding:12px 0"><summary style="cursor:pointer;font-weight:600">'+esc(nice(r.work_date))+' · '+(complete?'All work complete':modern?'Review outstanding work':'Recap')+'</summary><div style="white-space:pre-wrap;overflow-wrap:anywhere;padding:10px 0">'+(modern?'<b>Outstanding at closeout</b><p>'+esc(snap)+'</p>':'')+(complete?'':'<b>'+(modern?'Why still open':'Recap')+'</b><p>'+esc(reason)+'</p><b>Next steps / timing</b><p>'+esc(r.needs||'Not provided')+'</p>')+'<small>Sent '+esc(nice(dayOf(utc(r.created_at||r.updated_at))))+' '+esc(clock(utc(r.created_at||r.updated_at)))+' ET'+(r.created_at&&clock(utc(r.created_at))!==clock(utc(r.updated_at))?' · edited '+esc(nice(dayOf(utc(r.updated_at))))+' '+esc(clock(utc(r.updated_at))):'')+'</small></div></details>';
         }).join('')+(rows.length?'':'<p>No submissions in this date range.</p>');
       }catch(e){if(seq===drSeq)box.textContent='Unable to load recaps. Refresh to retry.';}
     }
