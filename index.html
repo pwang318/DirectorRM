@@ -1,6 +1,6 @@
   
  <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><script src="./team-gate.js?v=20261222-1"></script><script src="./amanda-followups.js?v=20261224c"></script><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en"><head><meta charset="utf-8"><script src="./team-gate.js?v=20261222-1"></script><script src="./amanda-workload.js?v=20261230-one1"></script><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Director Growth & Impact</title><meta name="director-version" content="director-focus-v18-20261111">
 <style>
 :root{--navy:#102f56;--blue:#2f6fed;--ink:#172235;--muted:#6e7a8e;--line:#e4e9f1;--bg:#f6f8fb;--card:#fff;--green:#168a5b;--amber:#b97a11;--red:#bf4650;--soft:#eef4ff}*{box-sizing:border-box}body{margin:0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;background:var(--bg);color:var(--ink);font-weight:400}button,input,select,textarea{font:inherit}.app{display:grid;grid-template-columns:220px 1fr;min-height:100vh}.side{background:var(--navy);color:#fff;padding:24px 16px;position:sticky;top:0;height:100vh}.brand{font-size:19px;font-weight:600;margin:0 8px 22px}.trackerSwitch{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:18px}.trackerSwitch a{display:flex;align-items:center;justify-content:center;min-height:39px;border:1px solid #ffffff2c;border-radius:10px;color:#dce7f7;text-decoration:none;font-size:11px;font-weight:500}.trackerSwitch a.current{background:#fff;color:var(--navy)}.quickActions{display:grid;gap:8px;margin-bottom:18px}.quickActions button{border:1px solid #ffffff35;background:#fff;color:var(--navy);padding:10px 12px;border-radius:10px;cursor:pointer;font-size:12px;font-weight:550;text-align:left}.quickActions button+button{background:#ffffff12;color:#fff}.nav{display:grid;gap:6px}.nav button{border:0;background:transparent;color:#dce7f7;text-align:left;padding:10px 12px;border-radius:9px;cursor:pointer;font-size:12px;font-weight:450}.nav button:hover,.nav button.active{background:#ffffff17;color:#fff}.side small{display:block;color:#afc0d7;margin:22px 10px 0;line-height:1.5}.main{padding:28px;max-width:1500px;width:100%;margin:auto}.top{display:flex;justify-content:space-between;gap:18px;align-items:flex-start;margin-bottom:18px}.top h1{margin:0;font-size:27px;font-weight:600;letter-spacing:-.02em}.top p{margin:5px 0;color:var(--muted);font-size:13px}.controlbar{display:flex;gap:9px;align-items:center;flex-wrap:wrap}.range{display:flex;background:#fff;border:1px solid var(--line);padding:4px;border-radius:11px}.range button{border:0;background:transparent;color:var(--muted);padding:7px 10px;border-radius:8px;cursor:pointer;font-size:11px;font-weight:500}.range button.active{background:var(--navy);color:#fff}.attentionBtn{border:1px solid #efc6ca;background:#fff5f6;color:#9f3540;border-radius:11px;padding:9px 11px;font-size:11px;font-weight:600;cursor:pointer}.grid{display:grid;gap:14px}.kpis{grid-template-columns:1.45fr repeat(5,1fr)}.card,.module{background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 3px 14px #17304d0a}.card{padding:17px}.click,.module{cursor:pointer;transition:.16s transform,.16s box-shadow,.16s border}.click:hover,.module:hover{transform:translateY(-2px);box-shadow:0 9px 24px #17304d15;border-color:#bfd0ed}.label{font-size:11px;font-weight:550;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}.big{font-size:27px;font-weight:650;margin-top:7px}.delta{font-size:12px;font-weight:500;margin-top:4px}.up{color:var(--green)}.down{color:var(--red)}.hint{font-size:11px;color:#8a95a6;margin-top:8px}.whoNeeds{margin-top:18px;padding:18px 20px;cursor:pointer}
@@ -577,7 +577,7 @@ body{background:var(--bg)}.app{grid-template-columns:224px minmax(0,1fr)}.side{b
 <div class="statusCard" data-amanda="todayConnections" id="amandaToday-connections"><div class="label">Connections Today</div><div class="big">Loading…</div><div class="goal">Actual back-and-forth</div><div class="status">Click for exact agents</div></div>
 <div class="statusCard" data-amanda="todayBooked" id="amandaToday-booked"><div class="label">Booked Today</div><div class="big">Loading…</div><div class="goal">Meetings scheduled today</div><div class="status">Click for exact records</div></div>
 <div class="statusCard" data-amanda="todayHeld" id="amandaToday-held"><div class="label">Held Today</div><div class="big">Loading…</div><div class="goal">Amanda attended</div><div class="status">Click for exact meetings</div></div>
-<div class="statusCard" data-amanda="todayDue" id="amandaToday-due"><div class="label">Follow-Ups Due</div><div class="big">Loading…</div><div class="goal">Due / overdue now</div><div class="status">Click for exact agents</div></div>
+<div class="statusCard" data-amanda="todayDue" id="amandaToday-due"><div class="label">Agents to contact</div><div class="big">Loading…</div><div class="goal">Due / overdue now</div><div class="status">Click for exact agents</div></div>
 </div>
 <div id="amandaTodayFunnel" class="minirow" style="margin-top:12px"><b>Today’s Funnel</b><span>Loading today’s activity…</span></div>
 <div id="amandaCoachNow" class="minirow" data-amanda="coachNow" style="margin-top:8px"><b>Coach Now</b><span>Waiting for today’s activity…</span></div>
@@ -2385,15 +2385,12 @@ function dTodayPaint(id,value,status){ const el=$(id);if(!el)return;
 async function loadAmandaTodayCoach(){
  const date=dLocalDate(new Date());
  try{
-   const [rows,profiles,owners,{due,history}]=await Promise.all([
-     dSb('amanda_activities?select=*&act_date=eq.'+encodeURIComponent(date)+'&order=created_at.desc&limit=3000'),
-     dSb('agent_profiles?select=*&limit=5000').catch(()=>[]),
-     dSb('agent_assignments?select=agent_name,rm&limit=5000').catch(()=>[]),
-     AmandaFollowups.source(dSb,date)
+   const [rows]=await Promise.all([
+     dSb('amanda_activities?select=*&act_date=eq.'+encodeURIComponent(date)+'&order=created_at.desc&limit=3000')
    ]);
-   const profilesByName=dProfileByName(profiles);
    const all=DirectorPage.filterCreditedActivities(rows,dAmanda);
-   const dueAmanda=AmandaFollowups.open(DirectorPage.filterCreditedActivities(due,dAmanda),history,date,a=>dAmandaRelationshipAllowed(a.agent_name,{...(profilesByName[String(a.agent_name||'').trim().toLowerCase().replace(/\s+/g,' ')]||{}),activity_notes:a.notes},owners));
+   // One count for both trackers: read from Amanda's own list (amanda-workload.js), never recounted here.
+   const work=AmandaWorkload.now(),dueAmanda=AmandaWorkload.rows(work);
    const calls=all.filter(a=>dSignals(a).callAttempt);
    const connections=all.filter(a=>dSignals(a).liveCall&&!/CTC Call|Under Contract Call|Listing Agent Update|Buyer Agent Update|Transaction Update|Loan Client Contact/i.test(a.act_type||''));
    const booked=all.filter(a=>String(a.outcome||'').trim()==='Meeting Scheduled');
@@ -2402,14 +2399,14 @@ async function loadAmandaTodayCoach(){
    dTodayPaint('amandaToday-connections',connections.length,'Click for exact agents');
    dTodayPaint('amandaToday-booked',booked.length,'Click for exact bookings');
    dTodayPaint('amandaToday-held',held.length,'Click for exact meetings');
-   dTodayPaint('amandaToday-due',dueAmanda.length,'Due or overdue as of today');
+   dTodayPaint('amandaToday-due',work?dueAmanda.length:AmandaWorkload.failed()?'Could not load':'Checking…',work?'Covering '+work.objectives+' objectives':'Reading her tracker');
    const funnel=$('amandaTodayFunnel');if(funnel)funnel.querySelector('span').textContent=
       calls.length+' calls → '+connections.length+' connected → '+booked.length+' booked → '+held.length+' held';
    let coach='Execution looks active today. Review outcomes and next steps.';
    if(all.filter(a=>a.act_type==='Cold Calls').length<25)coach='Protect the 60-minute prospecting block: daily minimum is 25 cold calls (adjust for PTO).';
    else if(connections.length===0)coach='Effort is happening, but contact is the weak point today.';
    else if(booked.length===0)coach='Amanda is connecting. Coach the meeting ask / next-step conversion today.';
-   else if(dueAmanda.length>0)coach='Execution is moving. Clear '+dueAmanda.length+' due/overdue follow-up'+(dueAmanda.length===1?'':'s')+' before day end.';
+   else if(dueAmanda.length>0)coach='Execution is moving. Clear '+dueAmanda.length+' agent'+(dueAmanda.length===1?'':'s')+' still due for outreach before day end.';
    const cn=$('amandaCoachNow');if(cn)cn.querySelector('span').textContent=coach;
    amandaLive.details=amandaLive.details||{};
    Object.assign(amandaLive.details,{
@@ -2427,6 +2424,7 @@ async function loadAmandaTodayCoach(){
  }
 }
 window.loadAmandaTodayCoach=loadAmandaTodayCoach;
+window.addEventListener('amanda-workload',()=>{loadAmandaTodayCoach();loadAmandaExecutionLive();});
 
 async function loadAmandaExecutionLive(k){
  k=k||localStorage.getItem('director_range_v2')||'week';const b=dBounds(k);
@@ -2435,12 +2433,10 @@ async function loadAmandaExecutionLive(k){
  keys.forEach(x=>dPaintCard(x,'Loading…',b.label,'Reading RM activity'));
  try{
   const lookback=new Date();lookback.setDate(lookback.getDate()-35);const look=dLocalDate(lookback),today=dLocalDate(new Date());
-  const [all,profiles,campaignActs,owners,{due:overdue,history}]=await Promise.all([
+  const [all,profiles,campaignActs]=await Promise.all([
    dSb('amanda_activities?select=id,agent_name,act_type,act_date,outcome,notes,follow_up_date,created_at&act_date=gte.'+b.start+'&act_date=lte.'+b.end+'&order=act_date.desc&limit=5000'),
    dSb('agent_profiles?select=*&limit=5000').catch(()=>[]),
-   dSb('amanda_activities?select=id,agent_name,act_type,act_date,outcome,notes,follow_up_date,created_at&act_date=gte.'+look+'&order=act_date.desc&limit=5000').catch(()=>[]),
-   dSb('agent_assignments?select=agent_name,rm&limit=5000').catch(()=>[]),
-   AmandaFollowups.source(dSb,today)
+   dSb('amanda_activities?select=id,agent_name,act_type,act_date,outcome,notes,follow_up_date,created_at&act_date=gte.'+look+'&order=act_date.desc&limit=5000').catch(()=>[])
   ]);
   const rows=DirectorPage.filterCreditedActivities(all,dAmanda),profileMap={};(profiles||[]).forEach(p=>profileMap[String(p.agent_name||'').trim().toLowerCase()]=p);
   const sig=a=>dSignals(a);
@@ -2452,16 +2448,17 @@ async function loadAmandaExecutionLive(k){
   const booked=rows.filter(a=>String(a.outcome||'').trim()==='Meeting Scheduled');
   const held=rows.filter(a=>sig(a).meeting);
   const followDone=rows.filter(a=>a.act_type==='New Agent Follow-up'&&!/follow-up needed|requires follow-up/i.test(String(a.outcome||'')));
-  const overdueAmanda=AmandaFollowups.open((overdue||[]).filter(dAmanda),history,today,a=>dAmandaRelationshipAllowed(a.agent_name,{...(profileMap[String(a.agent_name||'').trim().toLowerCase()]||{}),activity_notes:a.notes},owners));
+  const work=AmandaWorkload.now(),workWord=AmandaWorkload.failed()?'could not load':'checking…',overdueAmanda=AmandaWorkload.rows(work);
   // Active campaigns = newest New Realtor Meeting per agent in the last 28 days.
   const ca=(campaignActs||[]).filter(dAmanda),latest={};ca.filter(a=>a.act_type==='New Realtor Meeting').forEach(a=>{const key=String(a.agent_name||'').trim().toLowerCase();if(key&&(!latest[key]||String(a.act_date)>String(latest[key].act_date)||(a.act_date===latest[key].act_date&&String(a.created_at||'')>String(latest[key].created_at||''))))latest[key]=a});
   const active=Object.values(latest).filter(m=>{const age=(new Date(today+'T12:00:00')-new Date(m.act_date+'T12:00:00'))/86400000;return age>=0&&age<28});
   const campaignRows=[],campaignOverdue=[];
   active.forEach(m=>{const age=Math.floor((new Date(today+'T12:00:00')-new Date(m.act_date+'T12:00:00'))/86400000),week=Math.min(4,Math.floor(age/7)+1),key=String(m.agent_name||'').trim().toLowerCase();
     const after=ca.filter(a=>String(a.agent_name||'').trim().toLowerCase()===key&&a.act_type==='New Agent Follow-up'&&String(a.act_date)>String(m.act_date)).sort((a,b)=>String(a.act_date).localeCompare(String(b.act_date)));
-    const needed=Math.max(0,week),done=after.length,over=done<needed&&age>=1;
-    const row=[m.agent_name,'Week '+week,done+' of '+needed+' expected touches',over?'Follow-up cadence needs attention':'On cadence'];campaignRows.push(row);if(over)campaignOverdue.push(row);
+    const needed=Math.max(0,week),done=after.length;
+    campaignRows.push([m.agent_name,'Week '+week,done+' of '+needed+' expected touches','']);
   });
+  campaignOverdue.push(...AmandaWorkload.campaigns(work));const behind=new Set(campaignOverdue.map(x=>String(x[0]).toLowerCase()));campaignRows.forEach(r=>{r[3]=behind.has(String(r[0]).toLowerCase())?'Touch due now':'On cadence';});
   const gc=dGoal(125,k);
   dPaintCard('cold',k==='week'?cold.length+' / '+gc:String(cold.length),'Weekly goal: '+gc,(k==='week'?dPace(cold.length,gc)+' · ':'')+'calls actually logged '+b.label.toLowerCase());
   dPaintCard('warm',String(warm.length),'Effort only','Non-cold call attempts');
@@ -2469,12 +2466,12 @@ async function loadAmandaExecutionLive(k){
   dPaintCard('ctouches',String(cTouches.length),'Activity only','Connected touches with current C-tier agents');
   dPaintCard('booked',String(booked.length),'Separate from held','Booked meetings do not count as held');
   dPaintCard('held',String(held.length),'RM: 1 new + 1 Break Bread/day','All completed meeting types; check RM for goal-specific counts');
-  dPaintCard('followups',followDone.length+' done · '+overdueAmanda.length+' overdue',b.label,'Click to see exact due agents');
-  dPaintCard('campaigns',active.length+' active · '+campaignOverdue.length+' need attention','Weeks 1–4','Newest New Realtor Meeting per agent');
+  dPaintCard('followups',followDone.length+' done · '+(work?overdueAmanda.length+' agents due':workWord),b.label,'Click to see exact due agents');
+  dPaintCard('campaigns',active.length+' active · '+(work?campaignOverdue.length+' touches due':workWord),'Weeks 1–4','Newest New Realtor Meeting per agent');
   const workdays=Math.max(1,Math.min(5,new Date().getDay()===0?5:new Date().getDay()));const weeklyExpected=Math.round(125*(workdays/5)),paceGap=Math.max(0,weeklyExpected-(k==='week'?cold.length:0));
   dPaintNeed('pace','Calls / touches behind pace',k==='week'?(paceGap?paceGap+' cold calls behind expected pace for this point in the week.':'Cold-call pace is on track for this point in the week.'):'Open the Cold Calls tile for the selected-period total.',k==='week'?(paceGap?paceGap+' behind':'On track'):'View');
-  dPaintNeed('due','Follow-ups due or overdue',overdueAmanda.length?overdueAmanda.slice(0,3).map(x=>x.agent_name).join(', ')+(overdueAmanda.length>3?' +'+(overdueAmanda.length-3):''):'No overdue Amanda follow-ups found.',overdueAmanda.length+' overdue');
-  dPaintNeed('campaignDue','Campaign touches due',campaignOverdue.length?campaignOverdue.slice(0,3).map(x=>x[0]+' W'+String(x[1]).replace(/\D/g,'')).join(', '):'Active campaigns are on cadence.',campaignOverdue.length+' need attention');
+  dPaintNeed('due','Outreach due or overdue',!work?'Reading Amanda’s list: '+workWord:overdueAmanda.length?overdueAmanda.slice(0,3).map(x=>x.agent_name).join(', ')+(overdueAmanda.length>3?' +'+(overdueAmanda.length-3):''):'Nothing due on Amanda’s list.',work?overdueAmanda.length+' due'+(work.overdue?' · '+work.overdue+' overdue':''):'—');
+  dPaintNeed('campaignDue','Campaign touches due',campaignOverdue.length?campaignOverdue.slice(0,3).map(x=>x[0]+' W'+String(x[1]).replace(/\D/g,'')).join(', '):work?'Active campaigns are on cadence.':'Reading Amanda’s list: '+workWord,work?campaignOverdue.length+' due':'—');
   const missing=held.filter(a=>!String(dCleanNotes(a.notes||'')).trim()||!String(a.outcome||'').trim());
   dPaintNeed('missingNotes','Meetings missing outcomes / notes',missing.length?missing.slice(0,3).map(x=>x.agent_name).join(', '):'No missing meeting outcomes/notes found in this period.',missing.length+' incomplete');
   const contactRate=dFmtPct(connections.length,calls.length),bookingRate=dFmtPct(booked.length,connections.length);
@@ -2486,7 +2483,7 @@ async function loadAmandaExecutionLive(k){
   const trend=$('amandaTrendLive');if(trend){trend.className='';trend.innerHTML='<div class="minirow"><b>Call attempts</b><span>'+calls.length+'</span></div><div class="minirow"><b>Agent connections</b><span>'+connections.length+' · '+contactRate+' of calls</span></div><div class="minirow"><b>Meeting booking</b><span>'+booked.length+' · '+bookingRate+' of connections</span></div><div class="minirow"><b>Meetings held</b><span>'+held.length+'</span></div>'}
   amandaLive={loaded:true,period:k,rows,profiles,metrics:{cold:cold.length,warm:warm.length,connections:connections.length,cTouches:cTouches.length,booked:booked.length,held:held.length,followDone:followDone.length,overdue:overdueAmanda.length,activeCampaigns:active.length,campaignOverdue:campaignOverdue.length},details:mergeAmandaDetails(amandaLive.details,{
    cold:cold.map(dRow),warm:warm.map(dRow),connections:connections.map(dRow),ctouches:cTouches.map(dRow),booked:booked.map(dRow),held:held.map(dRow),
-   followups:followDone.map(a=>dRow(a,'Completed')).concat(overdueAmanda.map(a=>[a.agent_name,a.act_type||'Follow-up','Due '+a.follow_up_date,'OVERDUE · '+dCleanNotes(a.notes||'').slice(0,250)])),
+   followups:followDone.map(a=>dRow(a,'Completed')).concat(overdueAmanda.map(a=>[a.agent_name,a.act_type||'Follow-up','Due '+a.follow_up_date,(a.late?'OVERDUE · ':'')+dCleanNotes(a.notes||'').slice(0,250)])),
    campaigns:campaignRows,pace:cold.map(dRow),due:overdueAmanda.map(a=>[a.agent_name,a.act_type||'Follow-up','Due '+a.follow_up_date,dCleanNotes(a.notes||'').slice(0,250)]),campaignDue:campaignOverdue,missingNotes:missing.map(dRow),
    effort:cold.map(dRow),contact:connections.map(dRow),booking:booked.map(dRow),show:held.map(dRow),conversion:followDone.map(dRow)
   })};
@@ -2507,7 +2504,7 @@ const AMANDA_DETAILS={
  todayConnections:{title:'Relationship Conversations Today',goal:'Same-day engagement',meaning:'Live relationship phone conversations today, excluding transaction calls, texts, and meetings. This matches the RM Today relationship-conversation tile.',inspect:'Review who connected, method, outcome and next step.',coach:'If calls are happening but connections are low, coach timing, targeting and opening today.'},
  todayBooked:{title:'Meetings Booked Today',goal:'Same-day booking',meaning:'Meetings Amanda successfully scheduled today.',inspect:'Review exact agents and the outreach that led to the booking.',coach:'If connections are happening but bookings are not, coach the meeting ask today.'},
  todayHeld:{title:'Meetings Held Today',goal:'Same-day completed meetings',meaning:'Meetings Amanda actually attended today.',inspect:'Review exact meeting, outcome, notes and next step.',coach:'Use the meeting outcome to coach follow-through while the conversation is fresh.'},
- todayDue:{title:'Follow-Ups Due Today',goal:'No silent overdue work',meaning:'Amanda follow-ups due or overdue as of today.',inspect:'Start with the oldest due relationship work and exact next step.',coach:'Clear urgent relationship follow-up before avoidable backlog grows.'},
+ todayDue:{title:'Agents to contact today',goal:'No silent overdue work',meaning:'Every agent on Amanda’s list who is due or overdue, listed once with everything the contact covers.',inspect:'Start with the oldest due relationship work and exact next step.',coach:'Clear urgent relationship follow-up before avoidable backlog grows.'},
  coachNow:{title:'Coach Now',goal:'First weak point today',meaning:'A same-day manager read of effort → contact → booking → show.',inspect:'Use today’s exact activity before deciding what Amanda needs from you.',coach:'Coach the first weak point you can actually see in today’s funnel.'},
  cold:{title:'Cold Calls',goal:'Standard 5-day week: 125 (25/day)',meaning:'Every cold call attempt counts as effort, even when it reaches voicemail.',inspect:'Review total calls logged, voicemails/no answers, phone connections and follow-up texts.',coach:'If volume is behind pace, the first coaching question is execution: were the calls made and logged?'},
  warm:{title:'Warm Calls',goal:'Activity only',meaning:'Warm relationship calls should be logged separately from cold prospecting.',inspect:'Review who was called, whether Amanda connected, outcome and next step.',coach:'Look for consistency and whether warm calls are creating useful relationship movement.'},
@@ -2518,7 +2515,7 @@ const AMANDA_DETAILS={
  followups:{title:'Follow-Ups',goal:'Completed vs overdue',meaning:'Follow-up work should be completed and logged so nothing silently ages.',inspect:'Review due, overdue and completed follow-ups by agent and due date.',coach:'Coach oldest overdue work first and make the next action specific.'},
  campaigns:{title:'New Realtor Campaigns',goal:'Weeks 1–4',meaning:'Each New Realtor Meeting launches a four-week conversion cadence.',inspect:'Review each active campaign, current week, completed touch, overdue step and missing notes/contact info.',coach:'Incomplete intake should be visible, but it should not hide the campaign or become a reason not to execute.'},
  pace:{title:'Calls / Touches Behind Pace',goal:'Execution gap',meaning:'This should answer whether Amanda is on pace for the required weekly activity.',inspect:'Compare actual logged activity with the weekly target and remaining workdays.',coach:'Make the gap concrete: what is left, by when, and what must be logged.'},
- due:{title:'Follow-Ups Due / Overdue',goal:'No silent overdue work',meaning:'Shows relationship work that needs action now.',inspect:'Review exact agents, due date, last touch and required next step.',coach:'Prioritize overdue relationship work before adding avoidable new backlog.'},
+ due:{title:'Outreach due or overdue',goal:'No silent overdue work',meaning:'Shows relationship work that needs action now.',inspect:'Review exact agents, due date, last touch and required next step.',coach:'Prioritize overdue relationship work before adding avoidable new backlog.'},
  campaignDue:{title:'Campaign Touches Due',goal:'Weeks 1–4 on cadence',meaning:'Shows New Realtor conversion steps due now.',inspect:'Review exact campaign week, agent, last completed step and next required touch.',coach:'Cadence means execute the scheduled step and log the result.'},
  missingNotes:{title:'Missing Outcomes / Notes',goal:'Work visible and complete',meaning:'A completed meeting without an outcome or useful note cannot guide the next move.',inspect:'Review meetings missing outcome, notes, next step or follow-up date.',coach:'The meeting is not operationally complete until the result and next action are logged.'},
  effort:{title:'Manager Diagnosis · Effort',goal:'Are the calls and touches happening?',meaning:'Start here. If required activity is not happening, conversion analysis comes later.',inspect:'Calls made, warm calls, C touches, follow-ups completed and activity pacing.',coach:'Make the expected activity and logging standard explicit.'},
@@ -2866,7 +2863,7 @@ else directorLiveStartup();
    const begin=localDate().slice(0,7)+'-01';
    const [activities,work]=await Promise.all([
     dSb('amanda_activities?select=id,agent_name,act_type,act_date,outcome,follow_up_date&act_date=gte.'+begin+'&order=act_date.desc&limit=10000'),
-    dSb('rm_work_queue?select=id,status,owner&status=eq.open&owner=eq.Amanda&limit=1000').catch(()=>null)
+    AmandaWorkload.get().catch(()=>null)
    ]);
    if(!Array.isArray(activities))throw Error('Saved activity response missing');
    const a=[...new Map(activities.filter(x=>x.id!=null).map(x=>[x.id,x])).values()];
@@ -2875,7 +2872,7 @@ else directorLiveStartup();
    const vals=[
     ['Cold calls this month',cold.length],['Live connections',connections.length],['Connection rate',percent(connections.length,attempts.length)],
     ['Meetings scheduled',schedules.length],['Meetings held',heldRows.length],['Booking / conversation',percent(schedules.length,connections.length)],
-    ['Open RM work-queue entries',Array.isArray(work)?work.length:'Unavailable'],['Retention / referred business','Verify separately']
+    ['Agents to contact today',work?work.assignments:'Unavailable'],['Retention / referred business','Verify separately']
    ];
    grid.innerHTML=vals.map(([name,value])=>'<div class="daoMetric"><b>'+escape(value)+'</b><span>'+escape(name)+'</span></div>').join('');
    document.getElementById('directorAmandaMeta').textContent='Refreshed '+new Date().toLocaleString()+'. 4-week campaign due counts are calculated in the RM daily checklist. Open it for the exact agent list; meeting-held and booking totals are not necessarily the same cohort.';
@@ -3037,10 +3034,10 @@ body:has(#view-impact.active) #directorTrackerDiagnostics,body:has(#view-executi
 <script defer src="./director-relationships.js?v=20261224a"></script>
 <script defer src="./director-work-share.js?v=20261224a"></script>
 <script defer src="./rm-availability-2027.js?v=20261224a"></script>
-<script defer src="./amanda-day.js?v=20261226a"></script>
+<script defer src="./amanda-day.js?v=20261230-one1"></script>
 <script defer src="./rm-b-path-2027.js?v=20261224a"></script>
 <script defer src="./director-lanes.js?v=20261224a"></script>
 <script defer src="./rm-reasons-2027.js?v=20261224a"></script>
-<script defer src="./director-week.js?v=20261224a"></script>
+<script defer src="./director-week.js?v=20261230-one1"></script>
 <script defer src="./rm-language-2027.js?v=20261218-rm2027c"></script>
 </body></html>

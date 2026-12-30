@@ -6,6 +6,6 @@ const d=build([r(1),r(2,{outcome:'Connected / meaningful conversation',created_a
 assert.deepEqual(d.list.map(x=>x.id).sort(),[1,2,5,6,7,8],'imports are not her work');assert.equal(d.last,'3:41 PM','UTC shown as Eastern');assert.equal(d.first,'12:21 PM');assert.equal(d.talked,1);assert.equal(d.update,1);
 const late=d.list.find(x=>x.id===6);assert.equal(late.time,'');assert.equal(late.flag,'logged 2026-12-24');assert.equal(d.list.find(x=>x.id===7).flag,'for 2026-12-22');
 assert.equal(clean('[2027 guided outreach] Outcome: Talked\u2063\u2063\u2063\u200b\u200c'),'Outcome: Talked');
-const A=require('../rm-availability-2027.js'),pto=A.map({},[{owner:'Amanda',work_date:'2026-12-29',title:'Amanda availability',block_type:'PTO'}]),off=d=>A.available(d,pto,['2026-12-25'])===0;
-assert.deepEqual(missing([{work_date:'2026-12-28'}],'2026-12-31',off),['2026-12-30'],'holiday, weekend, PTO and sent days are not missing');assert.deepEqual(missing([],'2026-12-28',off),[],'nothing before the start date');
+const A=require('../rm-availability-2027.js'),pto=A.map({},[{owner:'Amanda',work_date:'2027-01-05',title:'Amanda availability',block_type:'PTO'}]),off=d=>A.available(d,pto,['2027-01-01'])===0;
+assert.deepEqual(missing([{work_date:'2027-01-04'}],'2027-01-07',off),['2027-01-06'],'holiday, weekend, PTO and sent days are not missing');assert.deepEqual(missing([],'2027-01-04',off),[],'nothing before the start date');
 console.log('Amanda log: Eastern times, late entries, imports and outcomes passed.');

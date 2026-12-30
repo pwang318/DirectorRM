@@ -16,7 +16,7 @@ jobs:
       - run: node tests/rm-sync.test.cjs
       - run: node tests/director-relationships.test.cjs
       - run: node tests/director-work-share.test.cjs
-      - run: node tests/amanda-followups.test.cjs
+      - run: node tests/amanda-workload.test.cjs
       - run: node tests/amanda-day.test.cjs
       - run: node tests/rm-b-path.test.cjs
       - run: npm install --no-save --package-lock=false playwright

@@ -31,7 +31,7 @@
     if (S.err) body = '<p>The summary could not load. <button type="button" class="btn" data-dw="load">Try again</button></p>';
     else if (!d) body = '<p class="dwMeta">Loading…</p>';
     else {
-      var L = d.leads, N = d.normal, label = global.RM27Reasons ? global.RM27Reasons.label : String, A = S.acts, rs = d.quiet.reasons || {}, none = rs.none || 0, noData = d.through < d.from, q = d.quiet.nyny + d.quiet.amanda, seen = {};
+      var L = d.leads, N = d.normal, label = global.RM27Reasons ? global.RM27Reasons.label : String, A = S.acts, rs = d.quiet.reasons || {}, none = rs.none || 0, W = global.AmandaWorkload && global.AmandaWorkload.now(), late = W ? W.overdue : 0, noData = d.through < d.from, q = d.quiet.nyny + d.quiet.amanda, seen = {};
       var learned = d.learned.slice().reverse().filter(function (x) { return seen[x.agent_name] ? false : (seen[x.agent_name] = 1); }), needs = d.recaps.filter(function (r) { return r.needs; });
       head = noData ? 'No lead data yet' : one(L.total, 'lead') + ', ' + word(L.total, N.total);
       body = '<h4>Leads</h4>' + (noData ? '<p>Lead data hasn’t reached this week yet.</p>' : '<p><b>' + one(L.total, 'lead') + '</b> through ' + nice(d.through) + '. Normal for these days is ' + N.total + '.<br>Yours ' + L.nyny + ' (normal ' + N.nyny + ') · Amanda’s ' + L.amanda + ' (normal ' + N.amanda + ')</p>') +
@@ -41,7 +41,7 @@
         (d.quiet.crossed.length ? '<p><b>Newly quiet this week</b></p>' + list(d.quiet.crossed, 8, function (x) { return who(x.agent_name, 'last business ' + nice(x.last_business) + (x.reason ? ' · ' + esc(label(x.reason)) : '') + (x.owner === 'Amanda' ? ' · Amanda' : '')); }) : '') +
         (learned.length ? '<p><b>What we learned</b></p>' + list(learned, 8, function (x) { return who(x.agent_name, esc(label(x.reason)) + (x.note ? ': ' + esc(x.note) : '')); }) : '') +
         '<h4>Amanda</h4>' + (A ? '<p>' + (A.list.length ? '<b>' + A.talked + ' talked</b> · ' + A.attempt + ' voicemail or text · ' + one(A.update, 'update') : 'Nothing logged.') + '<br>' + (d.recaps.length ? one(d.recaps.length, 'daily recap') + ' sent' : 'No daily recaps sent') + '</p>' : '<p class="dwMeta">Her activity could not load.</p>') +
-        '<h4>Stuck</h4>' + (needs.length || d.asks.length || d.overdue ? '<ul>' + needs.map(function (r) { return '<li><b>' + nice(r.d) + '</b><span>' + esc(r.needs) + '</span></li>'; }).join('') + d.asks.map(function (a) { return who(a.agent_name, 'waiting on you: ' + esc(a.detail) + ', due ' + nice(a.due)); }).join('') + (d.overdue ? '<li><span>Amanda has ' + one(d.overdue, 'overdue task') + ' right now.</span></li>' : '') + '</ul>' : '<p>Nothing right now.</p>');
+        '<h4>Stuck</h4>' + (needs.length || d.asks.length || late ? '<ul>' + needs.map(function (r) { return '<li><b>' + nice(r.d) + '</b><span>' + esc(r.needs) + '</span></li>'; }).join('') + d.asks.map(function (a) { return who(a.agent_name, 'waiting on you: ' + esc(a.detail) + ', due ' + nice(a.due)); }).join('') + (late ? '<li><span>Amanda has ' + one(late, 'agent') + ' overdue for contact right now.</span></li>' : '') + '</ul>' : '<p>Nothing right now.</p>');
     }
     h.innerHTML = '<details' + (S.open ? ' open' : '') + '><summary><b>Monday summary</b><span class="dwMeta">' + (S.week ? nice(S.week) + '–' + nice(add(S.week, 6)) : '') + (head ? ' · ' + head : '') + '</span></summary><div class="dwNav"><button type="button" class="btn" data-dw="last" aria-pressed="' + !isCur + '">Last week</button><button type="button" class="btn" data-dw="cur" aria-pressed="' + isCur + '">This week so far</button></div>' + body + '</details>';
   }
@@ -56,6 +56,7 @@
     var host = doc.getElementById('directorWeek');
     host.addEventListener('click', function (e) { var b = e.target.closest('[data-dw]'); if (!b) return; var v = b.dataset.dw; if (v !== 'load') S.week = v === 'last' ? add(monday(today()), -7) : monday(today()); load(); });
     host.addEventListener('toggle', function (e) { if (e.target.parentNode === host) S.open = e.target.open; }, true);
+    global.addEventListener('amanda-workload', render);
     load(); if (global.RM27Reasons) { global.RM27Reasons.attach({ who: 'Nyny', call: rpc, saved: load }); setInterval(function () { if (!doc.hidden) global.RM27Reasons.attach(); }, 60000); }
     return true;
   }
