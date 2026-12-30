@@ -200,7 +200,7 @@ function sess(fn) { if (!global.RM27DirectorSession) return Promise.reject(new E
     var needApproval = em.filter(function (c) { return !c.director_approved_at; }), reviewDue = em.filter(function (c) { return c.next_review_due && c.next_review_due <= t; });
     var planDone = d.plans.filter(function (p) { return p.status === 'completed'; }).length, meetings = d.plans.reduce(function (n, p) { return n + Number(p.total_meetings || 0); }, 0);
     var ms = t.slice(0, 8) + '01', react = reactivations(ms, t);
-    var tiles = [['goals', goalTileText(), 'Monthly tier goals'], ['cases', em.length, 'Critical relationship recovery (90+)'], ['cases', cr.length, 'High-priority recovery (60–89)'], ['approve', needApproval.length, 'Awaiting your strategy approval'], ['review', reviewDue.length, 'Weekly internal reviews due'],
+    var tiles = [['goals', goalTileText(), 'Monthly tier goals'], ['cases', em.length, 'No lead in 90+ days'], ['cases', cr.length, 'No lead in 60–89 days'], ['approve', needApproval.length, 'Awaiting your strategy approval'], ['review', reviewDue.length, 'Weekly internal reviews due'],
       ['mine', mine.length, 'Director-owned actions'], ['overdue', overdue.length, 'Overdue items (all owners)'], ['planning', planDone, '2027 plans completed (unique agents)'], ['react', react.length, 'Verified reactivations this month'], ['oneonone', '1:1', 'Weekly 1:1 with Amanda']];
     var h = '<p class="meta">Loaded ' + esc(S.loadedAt.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })) + '. <button type="button" class="r27link" data-r27="reload">Refresh</button></p>' +
       '<div class="r27tiles">' + tiles.map(function (x) { return '<button type="button" class="r27tile" data-r27tab="' + x[0] + '"><b>' + x[1] + '</b><span>' + esc(x[2]) + '</span></button>'; }).join('') + '</div>';
@@ -216,7 +216,7 @@ function sess(fn) { if (!global.RM27DirectorSession) return Promise.reject(new E
       return list.length ? list.map(function (a) { var s = d.byKey[a.agent_key] || {}; return '<div class="r27act"><div><b>' + esc(nm(s.display_name || a.agent_name)) + '</b> · ' + esc(a.title) + '<br><span class="meta">' + esc(a.detail) + ' · Owner ' + esc(a.owner) + ' · Due ' + esc(fmt(a.due_date)) + (a.due_date < t ? ' · <b style="color:#b42318">overdue</b>' : '') + '</span></div>' + (a.owner === 'Nyny' ? '<button type="button" data-r27done="' + esc(a.id) + '">Complete</button>' : '') + '</div>'; }).join('') : '<p class="meta">None.</p>';
     }
     if (tab === 'goals') body = goalsHtml();
-    else if (tab === 'cases') body = '<h3>Critical relationship recovery (90+ days)</h3>' + caseTable(em) + '<h3>High-priority recovery (60–89 days)</h3>' + caseTable(cr);
+    else if (tab === 'cases') body = '<h3>No lead in 90+ days</h3>' + caseTable(em) + '<h3>No lead in 60–89 days</h3>' + caseTable(cr);
     else if (tab === 'approve') body = '<h3>Critical recovery cases awaiting your approval</h3>' + caseTable(needApproval);
     else if (tab === 'review') body = '<h3>Weekly internal reviews due</h3>' + caseTable(reviewDue);
     else if (tab === 'mine') body = '<h3>Director-owned actions</h3>' + actionList(mine);
