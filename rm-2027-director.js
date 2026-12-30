@@ -7,7 +7,7 @@
 (function (global) {
   'use strict';
   var doc = global.document; if (!doc) return;
-  var CAT = { emergency: 'Critical relationship recovery · 90+ days', critical: 'High-priority recovery · 60–89 days', needs_attention: 'Proactive relationship outreach · 30–59 days', early_warning: 'Unusual slowdown' };
+  
   var STATUS = { action_needed: 'Outreach needed', outreach_underway: 'Awaiting response', relationship_improving: 'Conversation completed', recovery_plan_active: 'Recovery plan established', recovered: 'Referral received', repeat_business_restored: 'Repeat business restored', closed_nurture: 'Long-term nurture (not lost)' };
   var PLAN = { not_approached: 'Not approached', invited: 'Invited / awaiting response', scheduled: 'Scheduled', completed: 'Completed', not_interested: 'Not interested', deferred: 'Deferred' };
   var S = { data: null, err: null, tab: 'cases' };
@@ -42,7 +42,6 @@ function sess(fn) { if (!global.RM27DirectorSession) return Promise.reject(new E
     var out = []; Object.keys(by).forEach(function (k) { var d = by[k].sort(); for (var i = 1; i < d.length; i++) { if (d[i] >= from && d[i] <= to) { var gap = Math.round((Date.parse(d[i]) - Date.parse(d[i - 1])) / 864e5); if (gap >= 90) out.push({ s: S.data.byKey[k] || { agent_name: k }, date: d[i], gap: gap }); break; } } });
     return out;
   }
-
 
   /* ---------- Monthly tier goals (shared schedule with the RM Tracker) ---------- */
   var T = global.RM27Tiers;
