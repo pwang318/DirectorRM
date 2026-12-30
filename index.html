@@ -2325,8 +2325,10 @@ function dZwDecode(s){
 }
 function dRmMeta(notes){
  const START="\u2063\u2063\u2063",END="\u2064\u2064\u2064",n=String(notes||''),a=n.lastIndexOf(START);
- if(a<0)return{rmAttendees:['Amanda']};const b=n.indexOf(END,a+START.length);if(b<0)return{rmAttendees:['Amanda']};
- try{const o=JSON.parse(dZwDecode(n.slice(a+START.length,b)))||{};let rm=Array.isArray(o.rmAttendees)?o.rmAttendees.filter(x=>x==='Amanda'||x==='Nyny'):[];if(!rm.length)rm=[o.owner||'Amanda'];return{rmAttendees:rm}}catch(e){return{rmAttendees:['Amanda']}}
+ // A readable tag names who did the work when the hidden record is absent (same rule as the RM Tracker).
+ const said=/\[RM_OWNER:\s*(Amanda|Nyny)\s*\]/.exec(n),went=/\[RM_ATTENDEES:([^\]]*)\]/.exec(n),names=went?['Amanda','Nyny'].filter(x=>went[1].includes(x)):[],plain={rmAttendees:names.length?names:[said?said[1]:'Amanda']};
+ if(a<0)return plain;const b=n.indexOf(END,a+START.length);if(b<0)return plain;
+ try{const o=JSON.parse(dZwDecode(n.slice(a+START.length,b)))||{};let rm=Array.isArray(o.rmAttendees)?o.rmAttendees.filter(x=>x==='Amanda'||x==='Nyny'):[];if(!rm.length)rm=[o.owner||'Amanda'];return{rmAttendees:rm}}catch(e){return plain}
 }
 function dSystem(a){const t=String(a.act_type||''),n=String(a.notes||'');return /\[TXN_TRIGGER\]/i.test(n)||/^(?:Tuesday Call Plan Snapshot|Tuesday Contact Classification|Funded Unit Snapshot|Transaction Snapshot|Transaction Contact Override|Data Sync|Power BI Sync|Power BI Agent Snapshot|Portfolio Profile|Tier Migration|LP Tuesday File Update|Relationship Ownership Confirmation)$/i.test(t)||/^__/.test(String(a.agent_name||''))}
 function dAmanda(a){return !dSystem(a)&&dRmMeta(a.notes).rmAttendees.includes('Amanda')&&!/^(Amanda Coaching \/ Development|RM Scorecard Review|RM Portfolio Review|RM Process Improvement|Tracker \/ System Development|RM Training|RM Leadership Escalation Support)$/.test(String(a.act_type||''))&&String(a.agent_name||'').trim().toLowerCase()!=='rm tracker'}
@@ -2481,7 +2483,7 @@ async function loadAmandaExecutionLive(k){
   dPaintDiag('show','Show',held.length+' meetings held in '+b.label.toLowerCase());
   dPaintDiag('conversion','Conversion',followDone.length+' New Realtor follow-ups completed');
   const trend=$('amandaTrendLive');if(trend){trend.className='';trend.innerHTML='<div class="minirow"><b>Call attempts</b><span>'+calls.length+'</span></div><div class="minirow"><b>Agent connections</b><span>'+connections.length+' · '+contactRate+' of calls</span></div><div class="minirow"><b>Meeting booking</b><span>'+booked.length+' · '+bookingRate+' of connections</span></div><div class="minirow"><b>Meetings held</b><span>'+held.length+'</span></div>'}
-  amandaLive={loaded:true,period:k,rows,profiles,metrics:{cold:cold.length,warm:warm.length,connections:connections.length,cTouches:cTouches.length,booked:booked.length,held:held.length,followDone:followDone.length,overdue:overdueAmanda.length,activeCampaigns:active.length,campaignOverdue:campaignOverdue.length},details:mergeAmandaDetails(amandaLive.details,{
+  amandaLive={loaded:true,period:k,rows,profiles,metrics:{cold:cold.length,warm:warm.length,connections:connections.length,cTouches:cTouches.length,booked:booked.length,held:held.length,followDone:followDone.length,overdue:work?overdueAmanda.length:null,activeCampaigns:active.length,campaignOverdue:work?campaignOverdue.length:null},details:mergeAmandaDetails(amandaLive.details,{
    cold:cold.map(dRow),warm:warm.map(dRow),connections:connections.map(dRow),ctouches:cTouches.map(dRow),booked:booked.map(dRow),held:held.map(dRow),
    followups:followDone.map(a=>dRow(a,'Completed')).concat(overdueAmanda.map(a=>[a.agent_name,a.act_type||'Follow-up','Due '+a.follow_up_date,(a.late?'OVERDUE · ':'')+dCleanNotes(a.notes||'').slice(0,250)])),
    campaigns:campaignRows,pace:cold.map(dRow),due:overdueAmanda.map(a=>[a.agent_name,a.act_type||'Follow-up','Due '+a.follow_up_date,dCleanNotes(a.notes||'').slice(0,250)]),campaignDue:campaignOverdue,missingNotes:missing.map(dRow),
@@ -2716,7 +2718,7 @@ function renderDirectorHome(){
  if(!amandaLive.loaded){container.innerHTML='<p class="meta">'+(amandaLive.error?'Activity could not refresh. Use Sync Now to retry.':'Loading activity and follow-ups…')+'</p>';return;}
  const m=amandaLive.metrics||{},weekly=amandaLive.period==='week';
  const items=[['cold','Cold calls',m.cold,125],['connections','Relationship connections',m.connections,null],['booked','Meetings booked',m.booked,null],['held','Meetings held',m.held,null]];
- container.innerHTML=items.map(([key,title,value,goal])=>`<button class="focusMetric" data-home-amanda="${key}"><span>${title}</span><strong>${value}${weekly&&goal!=null?' <small>/ '+goal+'</small>':''}</strong><em>${weekly&&goal!=null?(Math.max(0,goal-value)?Math.max(0,goal-value)+' remaining':'Goal met'):'Logged '+dBounds(amandaLive.period||'week').label.toLowerCase()+' · open details'}</em></button>`).join('')+`<div class="homeExceptions"><button data-home-amanda="due"><b>${m.overdue}</b> due / overdue follow-ups →</button><button data-home-amanda="campaignDue"><b>${m.campaignOverdue}</b> campaigns need attention →</button><button data-home-amanda="missingNotes"><b>${(amandaLive.details.missingNotes||[]).length}</b> meetings missing notes →</button></div>`;
+ container.innerHTML=items.map(([key,title,value,goal])=>`<button class="focusMetric" data-home-amanda="${key}"><span>${title}</span><strong>${value}${weekly&&goal!=null?' <small>/ '+goal+'</small>':''}</strong><em>${weekly&&goal!=null?(Math.max(0,goal-value)?Math.max(0,goal-value)+' remaining':'Goal met'):'Logged '+dBounds(amandaLive.period||'week').label.toLowerCase()+' · open details'}</em></button>`).join('')+`<div class="homeExceptions"><button data-home-amanda="due"><b>${m.overdue??'…'}</b> agents due for contact →</button><button data-home-amanda="campaignDue"><b>${m.campaignOverdue??'…'}</b> campaign touches due →</button><button data-home-amanda="missingNotes"><b>${(amandaLive.details.missingNotes||[]).length}</b> meetings missing notes →</button></div>`;
 }
 
 async function directorLiveStartup(){
