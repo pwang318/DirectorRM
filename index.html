@@ -2438,7 +2438,7 @@ async function loadAmandaExecutionLive(k){
   });
   campaignOverdue.push(...AmandaWorkload.campaigns(work));const behind=new Set(campaignOverdue.map(x=>String(x[0]).toLowerCase()));campaignRows.forEach(r=>{r[3]=behind.has(String(r[0]).toLowerCase())?'Touch due now':'On cadence';});
   const gc=amandaColdWeek(),gcNow=amandaColdGoal(dBounds('week').start,dLocalDate(new Date()));
-  dPaintCard('cold',k==='week'&&gc?cold.length+' / '+gc:String(cold.length),gc?'Weekly goal: '+gc:'Required starting January 5',(k==='week'&&gcNow?dPace(cold.length,gcNow)+' · ':'')+'calls actually logged '+b.label.toLowerCase());
+  dPaintCard('cold',k==='week'&&gc?cold.length+' / '+gc:String(cold.length),gc?'Weekly goal: '+gc:'No goal this week',(k==='week'&&gcNow?dPace(cold.length,gcNow)+' · ':'')+'calls actually logged '+b.label.toLowerCase());
   dPaintCard('warm',String(warm.length),'Effort only','Non-cold call attempts');
   dPaintCard('connections',String(connections.length),'Activity only','Phone, text and meeting connections; live-call goal is 8–10/day in RM');
   dPaintCard('ctouches',String(cTouches.length),'Activity only','Connected touches with current C-tier agents');
@@ -2447,7 +2447,7 @@ async function loadAmandaExecutionLive(k){
   dPaintCard('followups',followDone.length+' done · '+(work?overdueAmanda.length+' agents due':workWord),b.label,'Click to see exact due agents');
   dPaintCard('campaigns',active.length+' active · '+(work?campaignOverdue.length+' touches due':workWord),'Weeks 1–4','Newest New Realtor Meeting per agent');
   const weeklyExpected=amandaColdGoal(dBounds('week').start,dLocalDate(new Date())),paceGap=Math.max(0,weeklyExpected-(k==='week'?cold.length:0));
-  dPaintNeed('pace','Calls / touches behind pace',k==='week'?(!weeklyExpected?'Prospecting is required starting January 5.':paceGap?paceGap+' cold calls behind expected pace for this point in the week.':'Cold-call pace is on track for this point in the week.'):'Open the Cold Calls tile for the selected-period total.',k==='week'?(!weeklyExpected?'Starts Jan 5':paceGap?paceGap+' behind':'On track'):'View');
+  dPaintNeed('pace','Calls / touches behind pace',k==='week'?(!weeklyExpected?'No cold-call goal yet this week.':paceGap?paceGap+' cold calls behind expected pace for this point in the week.':'Cold-call pace is on track for this point in the week.'):'Open the Cold Calls tile for the selected-period total.',k==='week'?(!weeklyExpected?'No goal':paceGap?paceGap+' behind':'On track'):'View');
   dPaintNeed('due','Outreach due or overdue',!work?'Reading Amanda’s list: '+workWord:overdueAmanda.length?overdueAmanda.slice(0,3).map(x=>x.agent_name).join(', ')+(overdueAmanda.length>3?' +'+(overdueAmanda.length-3):''):'Nothing due on Amanda’s list.',work?overdueAmanda.length+' due'+(work.overdue?' · '+work.overdue+' overdue':''):'—');
   dPaintNeed('campaignDue','Campaign touches due',campaignOverdue.length?campaignOverdue.slice(0,3).map(x=>x[0]+' W'+String(x[1]).replace(/\D/g,'')).join(', '):work?'Active campaigns are on cadence.':'Reading Amanda’s list: '+workWord,work?campaignOverdue.length+' due':'—');
   const missing=held.filter(a=>!String(dCleanNotes(a.notes||'')).trim()||!String(a.outcome||'').trim());
