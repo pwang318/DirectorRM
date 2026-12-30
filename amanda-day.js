@@ -23,11 +23,14 @@
     return String(n || '').split('\u2063')[0].replace(/[\u200B-\u200F\u2060-\u206F\uFEFF]/g, '').replace(/⏳ INTAKE PENDING \{[^}]*\}/g, '').replace(/\[[A-Za-z0-9][A-Za-z0-9_ -]*(:[^\]]*)?\]/g, ' ')
       .replace(/\s*\|\s*Assignment reason:[\s\S]*$/, '').replace(/^\s*RM assignment: [^.]*\.\s*/, '').replace(/\s+/g, ' ').trim();
   }
+  // Which file it was about, and her shorthand written out.
+  function fileLine(n) { return ['TXN_CLIENT', 'TXN_PROPERTY', 'UPDATE_KIND'].map(function (k) { return ((new RegExp('\\[' + k + ':([^\\]]*)\\]').exec(String(n || '')) || [])[1] || '').trim(); }).filter(Boolean).join(' · '); }
+  function plain(s) { return String(s || '').replace(/(^|[\s.;,(])TT\b\s*[-–:]?\s*(\S+)?/g, function (m, a, w) { return a + (!w ? 'Talked to them' : /^(with|about|to|and)$/i.test(w) ? 'Talked ' + w : 'Talked to them: ' + w); }).replace(/(^|[\s.;,(])(?:LM|Lm)\b\s*[-–:]?\s*/g, '$1Left a message ').replace(/\s{2,}/g, ' ').replace(/ ([.,;])/g, '$1').trim(); }
   function hers(a) { return a && !IMPORT.test(String(a.act_type || '').trim()) && !/\[TXN_TRIGGER\]/i.test(a.notes || '') && !/^__|^rm tracker$/i.test(a.agent_name || '') && (typeof dRmMeta !== 'function' || dRmMeta(a.notes).rmAttendees.indexOf('Amanda') >= 0); }
   function build(rows, day) {
     var list = (rows || []).filter(hers).map(function (a) {
       var at = utc(a.created_at), ed = utc(a.edited_at), saved = dayOf(at), actual = String(a.act_date || '').slice(0, 10);
-      return { id: a.id, agent: a.agent_name, type: /override/i.test(a.act_type) ? 'Contact info updated' : a.act_type || 'Activity', outcome: a.outcome || '', kind: kind(a), note: clean(a.notes), newBuild: /\[NEW_BUILD:YES\]/.test(a.notes || ''), follow: a.follow_up_date || '', at: at, time: saved === day ? clock(at) : '',
+      return { id: a.id, agent: a.agent_name, type: /override/i.test(a.act_type) ? 'Contact info updated' : a.act_type || 'Activity', outcome: a.outcome || '', kind: kind(a), note: plain(clean(a.notes)), file: fileLine(a.notes), newBuild: /\[NEW_BUILD:YES\]/.test(a.notes || ''), follow: a.follow_up_date || '', at: at, time: saved === day ? clock(at) : '',
         // Entries saved on another day, or saved this day for an earlier one, say so instead of borrowing a time.
         flag: actual && actual !== day ? 'for ' + actual : saved && saved !== day ? 'logged ' + saved : '', edited: ed && at && ed - at > 3e5 ? ed : null };
     }).sort(function (x, y) { return (y.at || 0) - (x.at || 0) || y.id - x.id; });
@@ -70,7 +73,8 @@
         '<div class="adChips">' + [['all', 'All']].concat(Object.keys(LABEL).map(function (k) { return [k, LABEL[k]]; })).map(function (c) { return '<button type="button" class="adB" data-ad="filter:' + c[0] + '" aria-pressed="' + (S.filter === c[0]) + '">' + c[1] + '</button>'; }).join('') + '</div>' +
         '<ol>' + show.map(function (x) {
           return '<li><time>' + (x.time || '—') + '</time><div><button type="button" class="adWho" data-view-agent="' + esc(x.agent) + '">' + esc(nm(x.agent)) + '</button><div class="adMeta">' + esc(x.type) + (x.newBuild ? ' · <b>New build</b>' : '') + (x.outcome && x.outcome !== 'Updated' ? ' · <b class="' + x.kind + '">' + esc(x.outcome) + '</b>' : '') + (x.flag ? ' · ' + esc(flagText(x.flag)) : '') + (x.edited ? ' · edited ' + clock(x.edited) : '') + (x.follow ? ' · follow up ' + esc(nice(String(x.follow).slice(0, 10), { weekday: undefined })) : '') + '</div>' +
-            (x.note ? '<div class="adNote">' + esc(x.note.length > 260 ? x.note.slice(0, 257) + '…' : x.note) + '</div>' : '') + '</div></li>';
+            (x.file ? '<div class="adMeta">' + esc(x.file) + '</div>' : '') +
+            (x.note ? '<div class="adNote">' + esc(x.note.length > 600 ? x.note.slice(0, 597) + '…' : x.note) + '</div>' : '') + '</div></li>';
         }).join('') + '</ol>' + (rows.length ? '' : '<div class="adEmpty">None of these on this day.</div>') + (rows.length > show.length ? '<button type="button" class="adB" data-ad="all">Show all ' + rows.length + '</button>' : '');
     }
     host.innerHTML = '<div class="adHead"><h3>Amanda’s log · ' + (isToday ? 'Today' : esc(nice(S.day))) + '</h3><div class="adNav"><button type="button" class="adB" data-ad="day:' + add(S.day, -1) + '" aria-label="Previous day">‹</button><input type="date" aria-label="Choose a day" max="' + t + '" value="' + S.day + '"><button type="button" class="adB" data-ad="day:' + add(S.day, 1) + '" aria-label="Next day"' + (isToday ? ' disabled' : '') + '>›</button>' + (isToday ? '' : '<button type="button" class="adB" data-ad="day:' + t + '">Today</button>') + '</div></div>' + recap + body +
