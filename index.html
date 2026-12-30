@@ -1273,7 +1273,7 @@ Relationships and team execution</small></aside>
       if (type === 'REALTOR' || type === 'PARTNER') { if ((row && row.lane || 'REALTOR') !== type) return false; }
       else if (type !== 'ALL' && String(row && row.type || '').toUpperCase() !== type) return false;
       if (!search) return true;
-      return [row.agent, row.type, row.status, row.phone, row.email]
+      return [row.agent, typeof directorDisplayName === 'function' ? directorDisplayName(row.agent) : '', row.type, row.status, row.phone, row.email]
         .some(value => String(value || '').toLowerCase().includes(search));
     }).slice().sort((left, right) => direction * String(left.agent || '').localeCompare(String(right.agent || ''), undefined, {sensitivity: 'base'}));
   }
@@ -1382,8 +1382,10 @@ const WORK_KEY='director_work_v2',FEEDBACK_KEY='director_feedback_v2',COACH_KEY=
 let accountDirectoryControlsBound=false;
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+// Names saved on the profile (a married name, a corrected spelling) are what every list shows; records keep their original key.
+const directorSavedNames=new Map(),directorNameKey=v=>String(v||'').trim().toLowerCase().replace(/\s+/g,' ');
 function directorDisplayName(value){
- return String(value||'').trim().replace(/\s+/g,' ').split(' ').map(word=>{
+ return String(directorSavedNames.get(directorNameKey(value))||value||'').trim().replace(/\s+/g,' ').split(' ').map(word=>{
   if(/^(II|III|IV|LLC|NFM|RE\/MAX)$/i.test(word))return word.toUpperCase();
   if(word!==word.toUpperCase()&&word!==word.toLowerCase())return word;
   return word.toLowerCase().replace(/(^|[-’'])\p{L}/gu,x=>x.toUpperCase()).replace(/^Mc(\p{L})/u,(_,letter)=>'Mc'+letter.toUpperCase());
@@ -1920,6 +1922,16 @@ async function directorExportLPAssignments(){
  finally{if(btn){btn.disabled=false;btn.textContent=original;}}
  return false;
 }
+async function loadDirectorSavedNames(){
+ try{
+  const rows=await dSb('agent_profiles?select=agent_name,display_name&display_name=not.is.null&limit=5000');
+  directorSavedNames.clear();
+  (rows||[]).forEach(p=>{const d=String(p.display_name||'').trim(),k=directorNameKey(p.agent_name);if(d&&!d.startsWith('__')&&directorNameKey(d)!==k)directorSavedNames.set(k,d);});
+  if(typeof renderAccountDirectory==='function')renderAccountDirectory();
+  if(window.RmDirectorBoard&&RmDirectorBoard.reload)RmDirectorBoard.reload();
+  if(window.DirectorLanes)DirectorLanes.reload();
+ }catch(e){console.warn('Saved names could not load',e);}
+}
 async function dSb(path){
  const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),12000);
  try{
@@ -1992,7 +2004,7 @@ function renderDirectorWorkbench(){
    const all=directory.concat(prospects), seen=new Set();
    const matches=all.filter(row=>{
     const key=DirectorActivity.normalizeAgent(row.agent);if(!key||seen.has(key))return false;seen.add(key);
-    return [row.agent,row.email,row.phone,row.type,row.owner,row.status,row.attention].join(' ').toLowerCase().includes(query);
+    return [row.agent,directorDisplayName(row.agent),row.email,row.phone,row.type,row.owner,row.status,row.attention].join(' ').toLowerCase().includes(query);
    }).slice(0,8);
    results.innerHTML=matches.length?matches.map(row=>`<div class="quickResult"><div><strong>${esc(directorDisplayName(row.agent))}</strong><small>${esc([row.type||'Agent',row.owner?'Owner: '+row.owner:'',row.attention||row.nextFollowUp||row.status||''].filter(Boolean).join(' · '))}</small></div><div class="quickResultActions"><button data-view-agent="${esc(row.agent)}">View</button><button data-log-agent="${esc(row.agent)}">Log</button></div></div>`).join(''):'<div class="searchHint">No matching agent found. Try another name or open the growth view.</div>';
   }
@@ -2676,6 +2688,7 @@ function renderDirectorHome(){
 }
 
 async function directorLiveStartup(){
+ loadDirectorSavedNames();
  mountDirectorHome();
  bindDirectorScoreTrendEvents();
  renderDirectorScoreTrends();
