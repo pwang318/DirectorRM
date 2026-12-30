@@ -38,8 +38,8 @@
     var f = function (d) { return d.toISOString().slice(0, 19); };
     return 'amanda_activities?select=id,agent_name,act_type,act_date,outcome,notes,follow_up_date,created_at,edited_at&or=(act_date.eq.' + day + ',and(created_at.gte.' + f(midnight(day)) + ',created_at.lt.' + f(midnight(add(day, 1))) + '))&order=created_at.desc&limit=1000';
   }
-  // Recaps are required every workday from Dec 27, 2026; the past seven days can still be filled in. today is excluded until it is over.
-  function missing(rows, day, off) { var out = []; for (var i = 7; i > 0; i--) { var d = add(day, -i); if (d >= '2026-12-27' && !off(d) && !(rows || []).some(function (r) { return r.work_date === d; })) out.push(d); } return out; }
+  // Recaps are required every workday from Jan 4, 2027; the past seven days can still be filled in. today is excluded until it is over.
+  function missing(rows, day, off) { var out = []; for (var i = 7; i > 0; i--) { var d = add(day, -i); if (d >= '2027-01-04' && !off(d) && !(rows || []).some(function (r) { return r.work_date === d; })) out.push(d); } return out; }
   if (typeof module !== 'undefined' && module.exports) { module.exports = { missing: missing, build: build, query: query, midnight: midnight, clean: clean, add: add }; return; }
 
   global.AmandaDay = { build: build };
@@ -98,6 +98,25 @@
     var host = doc.getElementById('amandaDay');
     host.addEventListener('click', function (e) { var b = e.target.closest('[data-ad]'); if (!b) return; var v = b.getAttribute('data-ad').split(':'); if (v[0] === 'day') go(v[1]); else if (v[0] === 'filter') { S.filter = v[1]; S.all = false; render(); } else if (v[0] === 'all') { S.all = true; render(); } else load(); });
     host.addEventListener('change', function (e) { if (e.target.type === 'date') go(e.target.value); });
+    host.insertAdjacentHTML('beforebegin','<section id="directorDailyRecaps" style="margin-top:14px;border:1px solid var(--line);border-radius:14px;background:white;padding:14px"><h3>Daily Recaps · Amanda</h3><p>Review submissions for coaching, recurring blockers and follow-through.</p><label>From <input type="date" id="drFrom" value="'+add(today(),-30)+'"></label> <label>To <input type="date" id="drTo" value="'+today()+'"></label> <button type="button" id="drRefresh">Refresh</button><div id="drRows" aria-live="polite"></div></section>');
+    var drSeq=0;
+    async function refreshRecaps(){
+      var seq=++drSeq, box=doc.getElementById('drRows'), from=doc.getElementById('drFrom').value,to=doc.getElementById('drTo').value;
+      if(!/^\d{4}-\d\d-\d\d$/.test(from)||!/^\d{4}-\d\d-\d\d$/.test(to)||from>to){box.textContent='Choose a valid date range.';return;}
+      box.textContent='Loading submissions…';
+      try{
+        var rows=await dSb('rm_daily_recaps?owner=eq.Amanda&work_date=gte.'+from+'&work_date=lte.'+to+'&select=work_date,did,needs,updated_at&order=work_date.desc&limit=1000');
+        if(seq!==drSeq)return;
+        if(!Array.isArray(rows))throw Error('Invalid response');
+        box.innerHTML='<p><b>'+rows.length+' submitted</b></p>'+rows.map(function(r){
+          var raw=String(r.did||''),prefix='Submitted to Daniel · Outstanding at closeout\n',divider='\n\nWhy still open\n',i=raw.indexOf(divider),modern=raw.startsWith(prefix)&&i>=0,snap=modern?raw.slice(prefix.length,i):'',reason=modern?raw.slice(i+divider.length):raw,complete=snap==='No outstanding items.';
+          return '<details style="border-top:1px solid var(--line);padding:12px 0"><summary style="cursor:pointer;font-weight:600">'+esc(nice(r.work_date))+' · '+(complete?'All work complete':modern?'Review outstanding work':'Recap')+'</summary><div style="white-space:pre-wrap;overflow-wrap:anywhere;padding:10px 0">'+(modern?'<b>Outstanding at closeout</b><p>'+esc(snap)+'</p>':'')+(complete?'':'<b>'+(modern?'Why still open':'Recap')+'</b><p>'+esc(reason)+'</p><b>Next steps / timing</b><p>'+esc(r.needs||'Not provided')+'</p>')+'<small>Submitted / updated '+esc(nice(dayOf(utc(r.updated_at))))+' '+esc(clock(utc(r.updated_at)))+' ET</small></div></details>';
+        }).join('')+(rows.length?'':'<p>No submissions in this date range.</p>');
+      }catch(e){if(seq===drSeq)box.textContent='Unable to load recaps. Refresh to retry.';}
+    }
+    doc.getElementById('drRefresh').addEventListener('click',refreshRecaps);
+    ['drFrom','drTo'].forEach(function(id){doc.getElementById(id).addEventListener('change',refreshRecaps);});
+    refreshRecaps();
     S.day = today(); load(); var shown = S.day;
     setInterval(function () { if (doc.hidden) return; var t = today(); if (S.day === shown && t !== shown) { shown = t; go(t); return; } shown = t; if (S.day === t && !(host.contains(doc.activeElement) && doc.activeElement.type === 'date')) load(true); }, 60000);
     return true;
