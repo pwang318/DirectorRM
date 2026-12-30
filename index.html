@@ -2352,11 +2352,11 @@ function dPaintDiag(key,left,right){
  const el=$('amandaDiag-'+key);if(!el)return;
  const b=el.querySelector('b'),s=el.querySelector('span');if(b)b.textContent=left;if(s)s.textContent=right;
 }
-// Amanda's prospecting is required from December 30, 2026: 25 cold calls each day she works. Days off, holidays and partial days come from the calendar her own tracker uses.
+// Amanda's prospecting is required from Tuesday, January 5, 2027: 25 cold calls each day she works. Days off, holidays and partial days come from the calendar her own tracker uses.
 let amandaCal={dates:{},holidays:[]},amandaCalLoad=null;
 function amandaDays(){return amandaCalLoad||(amandaCalLoad=Promise.all([dSb('rm_day_blocks?owner=eq.Amanda&work_date=gte.2026-12-28&select=owner,work_date,title,block_type,start_time,end_time,updated_at'),dSb('rm_retention_config?key=in.(holidays,amanda_availability)&select=key,value')]).then(r=>{const c={};(r[1]||[]).forEach(x=>{c[x.key]=x.value;});amandaCal={dates:RM27Availability.map(c.amanda_availability||{},r[0]||[]),holidays:c.holidays||[]};}).catch(()=>{amandaCalLoad=null;}));}
 function amandaWorks(d){return window.RM27Availability?RM27Availability.available(d,amandaCal.dates,amandaCal.holidays):[0,6].includes(new Date(d+'T12:00:00Z').getUTCDay())?0:1;}
-function amandaColdGoal(from,to){let n=0;for(let d=new Date((from<'2026-12-30'?'2026-12-30':from)+'T12:00:00Z');d.toISOString().slice(0,10)<=to;d.setUTCDate(d.getUTCDate()+1))n+=Math.ceil(25*amandaWorks(d.toISOString().slice(0,10)));return n;}
+function amandaColdGoal(from,to){let n=0;for(let d=new Date((from<'2027-01-05'?'2027-01-05':from)+'T12:00:00Z');d.toISOString().slice(0,10)<=to;d.setUTCDate(d.getUTCDate()+1))n+=Math.ceil(25*amandaWorks(d.toISOString().slice(0,10)));return n;}
 function amandaColdWeek(){const s=dBounds('week').start,e=new Date(s+'T12:00:00Z');e.setUTCDate(e.getUTCDate()+6);return amandaColdGoal(s,e.toISOString().slice(0,10));}
 function dPace(actual,goal){return goal<=0?'':actual>=goal?'On track':actual>=goal*.8?'Watch':'Behind'}
 function dFmtPct(n,d){return d?Math.round(n/d*100)+'%':'—'}
@@ -3005,7 +3005,7 @@ body:has(#view-impact.active) #directorTrackerDiagnostics,body:has(#view-executi
 <script defer src="./rm-sync.js?v=20261222-leads"></script>
 <script defer src="./director-session-2027.js?v=20261218a"></script>
 <script defer src="./rm-tier-goals-2027.js?v=20261222-leads"></script>
-<script defer src="./rm-2027-director.js?v=20261230-now1"></script>
+<script defer src="./rm-2027-director.js?v=20261230-ready1"></script>
 <script defer src="./director-relationships.js?v=20261224a"></script>
 <script defer src="./director-work-share.js?v=20261224a"></script>
 <script defer src="./rm-availability-2027.js?v=20261224a"></script>
