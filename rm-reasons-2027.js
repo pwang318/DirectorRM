@@ -4,7 +4,8 @@
 (function(root){
 'use strict';
 const doc=root.document,esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const CHOICES=[['Market slowdown','Fewer buyers right now'],['Working with another lender','Using another lender'],['Service concerns','A problem with us'],['Reduced production or part-time status','Part-time or slowing down'],['Team or ownership transition','Changed teams or brokerages'],['Retirement or career change','Leaving the business'],['Personal circumstances','Personal circumstances'],['Unknown','Don’t know yet']];
+// No "don't know" choice: after a conversation she is expected to have the answer (Nyny, Dec 30 2026).
+const CHOICES=[['Market slowdown','Fewer buyers right now'],['Working with another lender','Using another lender'],['Service concerns','A problem with us'],['Reduced production or part-time status','Part-time or slowing down'],['Team or ownership transition','Changed teams or brokerages'],['Retirement or career change','Leaving the business'],['Personal circumstances','Personal circumstances']];
 const label=r=>(CHOICES.find(c=>c[0]===r)||[r,r])[1];
 const nice=d=>new Date(String(d).slice(0,10)+'T12:00:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'});
 const nm=n=>{n=String(n||'');return n===n.toUpperCase()?n.toLowerCase().replace(/(^|[\s'\-])([a-z])/g,(m,a,b)=>a+b.toUpperCase()):n;};
