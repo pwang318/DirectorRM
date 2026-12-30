@@ -93,10 +93,7 @@ function sess(fn) { if (!global.RM27DirectorSession) return Promise.reject(new E
     if (months.indexOf(m) < 0) months.unshift(m);
     var val = function (k) { var x = (S.g.core || []).find(function (c) { return String(c.month).slice(0, 10) === m && c.metric === k; }); return x ? x.value : ''; };
     var std = S.g.std || {};
-    return '<h3>CORE Team monthly numbers</h3><form data-r27core class="r27oo"><label>Month<select name="month" data-r27cm>' + months.map(function (x) { return '<option value="' + x + '"' + (x === m ? ' selected' : '') + '>' + esc(new Date(x + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' })) + '</option>'; }).join('') + '</select></label>' +
-      CORE_FIELDS.map(function (f) { return '<label>' + esc(f[1]) + '<input type="number" min="0" name="' + f[0] + '" value="' + esc(val(f[0])) + '"></label>'; }).join('') +
-      '<button type="submit">Save CORE numbers</button></form>' +
-      '<h3>Standards goals</h3><form data-r27std class="r27oo"><label>Verified reactivations per month<input type="number" min="0" name="reactivations" value="' + esc(std.reactivations == null ? '' : std.reactivations) + '"></label><button type="submit">Save goal</button></form>';
+    return '<h3>Standards goals</h3><form data-r27std class="r27oo"><label>Verified reactivations per month<input type="number" min="0" name="reactivations" value="' + esc(std.reactivations == null ? '' : std.reactivations) + '"></label><button type="submit">Save goal</button></form>';
   }
   function coreSubmit(f) {
     var fd = new FormData(f), btn = f.querySelector('button[type=submit]'), vals = {};
