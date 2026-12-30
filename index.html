@@ -2325,9 +2325,11 @@ function dSignals(a){
  const type=String(a.act_type||'').trim(),out=String(a.outcome||'').trim().toLowerCase(),notes=String(a.notes||''),prefix=notes.slice(0,8);
  const meetings=new Set(["Partner Meeting","Break Breads","Strategic Partner Meeting","Channel Meeting","Team / Office Presentation","Retention Meeting","New Realtor Meeting"]);
  const isMeeting=meetings.has(type)&&!/cancel|no.show|scheduled|booked/i.test(out),vm=/left voicemail|left vm|voicemail/.test(out),no=/no answer|no response|attempted/.test(out);
- const call=type==="Cold Calls"||/\bcall\b/i.test(type)||/☎/.test(prefix)||/phone call|called agent|spoke by phone|live call/i.test(notes);
- const text=/📱/.test(prefix)||/text sent|follow-up text|sent text/i.test(out+' '+notes);
- const positive=/positive|connected|meaningful conversation|talked|spoke|meeting scheduled|buyer opportunity received/.test(out);
+ const logged=/^(Agent Talk-to|Active Agent Talk-to|Active Agent Check-in|Agent Partner conversation|Reconnect Outreach|Listing Agent Update|Buyer Agent Update|Transaction Update|Loan Client Contact)$/.test(type)&&!/📱|✉/.test(prefix)&&!/^updated$|non-call/.test(out); // same rule as Amanda's tracker: a talk-to is a call unless it says otherwise
+ const reached=/\[RX_OUTCOME:(meaningful|no_buyers|service|buyer|positive|ready|referral)\]/.test(notes);
+ const call=logged||type==="Cold Calls"||/\bcall\b/i.test(type)||/☎/.test(prefix)||/phone call|called agent|spoke by phone|live call/i.test(notes);
+ const text=/📱/.test(prefix)||/text sent|follow-up text|sent text/i.test(logged?out:out+' '+notes);
+ const positive=reached||/positive|connected|meaningful conversation|talked|spoke|meeting scheduled|buyer opportunity received/.test(out);
  const connection=isMeeting||(!vm&&!no&&positive),liveCall=!isMeeting&&call&&!text&&!vm&&!no&&positive,twoWayText=text&&connection;
  const excluded=new Set(['CTC Call','Under Contract Call','Loan Client Contact','Listing Agent Update','Buyer Agent Update','Transaction Update','New Contract','Clear to Close']);
  const agentConnection=excluded.has(type)?((type==='CTC Call'||type==='Under Contract Call')&&liveCall):connection;
