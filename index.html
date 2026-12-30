@@ -2323,8 +2323,8 @@ function dAmanda(a){return !dSystem(a)&&dRmMeta(a.notes).rmAttendees.includes('A
 
 function dSignals(a){
  const type=String(a.act_type||'').trim(),out=String(a.outcome||'').trim().toLowerCase(),notes=String(a.notes||''),prefix=notes.slice(0,8);
- const meetings=new Set(["Partner Meeting","Break Breads","Strategic Partner Meeting","Channel Meeting","Team / Office Presentation","Retention Meeting","New Realtor Meeting"]);
- const isMeeting=meetings.has(type)&&!/cancel|no.show|scheduled|booked/i.test(out),vm=/left voicemail|left vm|voicemail/.test(out),no=/no answer|no response|attempted/.test(out);
+ const meetings=new Set(["Partner Meeting","Break Bread","Break Breads","Strategic Partner Meeting","Channel Meeting","Team / Office Presentation","Retention Meeting","New Realtor Meeting"]);
+ const isMeeting=meetings.has(type)&&!/cancel|no.show|no answer|scheduled|booked/i.test(out),vm=/left voicemail|left vm|voicemail/.test(out),no=/no answer|no response|attempted/.test(out);
  const logged=/^(Agent Talk-to|Active Agent Talk-to|Active Agent Check-in|Agent Partner conversation|Reconnect Outreach|Listing Agent Update|Buyer Agent Update|Transaction Update|Loan Client Contact)$/.test(type)&&!/📱|✉/.test(prefix)&&!/^updated$|non-call/.test(out); // same rule as Amanda's tracker: a talk-to is a call unless it says otherwise
  const reached=/\[RX_OUTCOME:(meaningful|no_buyers|service|buyer|positive|ready|referral)\]/.test(notes);
  const call=logged||type==="Cold Calls"||/\bcall\b/i.test(type)||/☎/.test(prefix)||/phone call|called agent|spoke by phone|live call/i.test(notes);
