@@ -123,7 +123,7 @@ function sess(fn) { if (!global.RM27DirectorSession) return Promise.reject(new E
   var TALK = /positive|connected|reached|talked|meeting (held|scheduled)|requires follow-up|needs manager/i;
   function addDays(d, n) { var x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); }
   function monday(d) { var x = new Date(d + 'T12:00:00Z'), w = x.getUTCDay() || 7; x.setUTCDate(x.getUTCDate() - w + 1); return x.toISOString().slice(0, 10); }
-  function bizDays(a, b) { var n = 0; for (var d = a; d <= b; d = addDays(d, 1)) { var w = new Date(d + 'T12:00:00Z').getUTCDay(); if (w && w < 6) n++; } return n; }
+  function bizDays(a, b) { var n = 0; for (var d = a; d <= b; d = addDays(d, 1)) { var w = new Date(d + 'T12:00:00Z').getUTCDay(); if (w && w < 6) n += global.amandaWorks ? global.amandaWorks(d) : 1; } return n; }
   function ooLoad() {
     var t = today(), lw = addDays(monday(t), -7); S.oo = S.oo || {}; S.oo.loading = true; S.oo.err = null;
     return Promise.all([all('amanda_activities?act_date=gte.' + lw + '&select=act_type,act_date,outcome,agent_name'), api('rm_retention_config?key=eq.daily_goals&select=value')])
@@ -169,10 +169,10 @@ function sess(fn) { if (!global.RM27DirectorSession) return Promise.reject(new E
     var snap = { week_start: ws, through: t, metrics: a, goals: g };
     return '<h3>Weekly 1:1 · Amanda · week of ' + esc(fmt(ws)) + '</h3>' +
       '<div class="r27tw"><table class="r27t"><thead><tr><th>Measure</th><th>This week</th><th>Target so far</th><th>Last week</th></tr></thead><tbody>' +
-      row('Prospecting calls (cold calls logged)', a.cold, b.cold, t < '2027-01-05' ? null : g.cold_calls * bizDays(ws < '2027-01-05' ? '2027-01-05' : ws, we < t ? we : t)) +
-      row('Live conversations', a.talks, b.talks, g.conversations * a.days) +
-      row('New Realtor meetings', a.meetings, b.meetings, g.new_meetings * a.days) +
-      row('Break Breads', a.breads, b.breads, g.break_bread * a.days) +
+      row('Prospecting calls (cold calls logged)', a.cold, b.cold, t < '2026-12-30' ? null : Math.ceil(g.cold_calls * bizDays(ws < '2026-12-30' ? '2026-12-30' : ws, we < t ? we : t))) +
+      row('Live conversations', a.talks, b.talks, Math.ceil(g.conversations * a.days)) +
+      row('New Realtor meetings', a.meetings, b.meetings, Math.ceil(g.new_meetings * a.days)) +
+      row('Break Breads', a.breads, b.breads, Math.ceil(g.break_bread * a.days)) +
       row('Recovery outreach logged (meaningful)', a.outreach + ' (' + a.meaningful + ')', b.outreach + ' (' + b.meaningful + ')', null) +
       row('Recovery and follow-up actions completed', a.done, b.done, a.due) +
       row('2027 business plans completed', a.planning, b.planning, null) +
