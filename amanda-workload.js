@@ -11,7 +11,7 @@
   function campaigns(w) { return (w && w.list || []).filter(function (x) { return x.objectives.some(function (o) { return /^Week \d relationship touch|^4-week campaign/i.test(o); }); }).map(function (x) { var o = x.objectives.filter(function (o) { return /^Week \d|^4-week/i.test(o); })[0]; return [x.name, (/Week \d/.exec(o) || ['Campaign'])[0], 'Due ' + x.due, x.next]; }); }
   function check(w) {
     if (!w || !w.ready || !Array.isArray(w.list)) return false;
-    var sum = w.assignments + w.contract + w.ctc + w.tuesday + w.reasons + w.recaps;
+    var sum = w.assignments + w.contract + w.ctc + w.tuesday + w.reasons + w.recaps + (w.prospecting && w.prospecting.open ? 1 : 0);
     return w.list.length === w.assignments && sum === w.total;
   }
   // The accuracy check: the database goes back to the raw records (rm2027_due_check) and answers for every agent with a date that has arrived.
@@ -84,7 +84,7 @@
     var h = doc.getElementById('amandaWorkload'); if (!h) return; var w = last, open = {}; h.querySelectorAll('details[open]').forEach(function (d) { open[d.dataset.k] = 1; });
     var head = '<div class="awHead"><h3>What is on Amanda’s list today</h3><button type="button" class="btn" data-aw>' + (held && !w ? 'Checking…' : 'Refresh') + '</button></div>';
     if (!w) { h.innerHTML = head + (failed ? '<p>Her list could not load, so no count is shown. Try Refresh.</p>' : '<p class="awMeta">Reading her tracker…</p>'); return; }
-    var lines = [['Tuesday listing-agent updates', w.tuesday], ['New-contract calls', w.contract], ['Clear-to-close calls', w.ctc]].concat(w.groups.map(function (g) { return [g.label, g.n]; }), [['“Why did they go quiet?” answers', w.reasons], ['Daily recaps to send', w.recaps]]).filter(function (x) { return x[1]; });
+    var lines = [['Tuesday listing-agent updates', w.tuesday], ['New-contract calls', w.contract], ['Clear-to-close calls', w.ctc]].concat(w.groups.map(function (g) { return [g.label, g.n]; }), [['“Why did they go quiet?” answers', w.reasons], ['Daily recaps to send', w.recaps], ['Prospecting' + (w.prospecting ? ' · ' + w.prospecting.calls + ' of ' + w.prospecting.goalCalls + ' calls, ' + w.prospecting.min + ' of ' + w.prospecting.goalMin + ' min' : ''), w.prospecting && w.prospecting.open ? 1 : 0]]).filter(function (x) { return x[1]; });
     h.innerHTML = head + '<p class="awBig"><b>' + w.total + '</b> open · <b>' + one(w.assignments, 'agent') + '</b> to contact, covering ' + one(w.objectives, 'objective') + (w.overdue ? ' · ' + w.overdue + ' overdue' : '') + '</p>' +
       auditHtml(w, open) + coverHtml(cover, open) + '<ul class="awLines">' + lines.map(function (x) { return '<li><span>' + esc(x[0]) + '</span><b>' + x[1] + '</b></li>'; }).join('') + '</ul>' +
       '<details data-k="who"' + (open.who ? ' open' : '') + '><summary>See the ' + one(w.assignments, 'agent') + '</summary><ul class="awWho">' + w.list.map(function (x) { return '<li><button type="button" data-view-agent="' + esc(x.name) + '">' + esc(x.agent) + '</button><span>' + esc(x.label) + ' · ' + (x.late ? '<b class="late">overdue since ' + nice(x.due) + '</b>' : 'due ' + nice(x.due)) + '</span><span>' + x.objectives.map(esc).join(' · ') + '</span></li>'; }).join('') + '</ul></details>' +
