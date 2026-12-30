@@ -2350,6 +2350,9 @@ function dPaintDiag(key,left,right){
  const el=$('amandaDiag-'+key);if(!el)return;
  const b=el.querySelector('b'),s=el.querySelector('span');if(b)b.textContent=left;if(s)s.textContent=right;
 }
+// Amanda's prospecting is required from Tuesday, January 5, 2027: 25 cold calls each weekday from then on.
+function amandaColdGoal(from,to){let n=0;for(let d=new Date((from<'2027-01-05'?'2027-01-05':from)+'T12:00:00Z');d.toISOString().slice(0,10)<=to;d.setUTCDate(d.getUTCDate()+1))if(![0,6].includes(d.getUTCDay()))n+=25;return n;}
+function amandaColdWeek(){const s=dBounds('week').start,e=new Date(s+'T12:00:00Z');e.setUTCDate(e.getUTCDate()+6);return amandaColdGoal(s,e.toISOString().slice(0,10));}
 function dPace(actual,goal){return goal<=0?'':actual>=goal?'On track':actual>=goal*.8?'Watch':'Behind'}
 function dFmtPct(n,d){return d?Math.round(n/d*100)+'%':'—'}
 
@@ -2378,7 +2381,7 @@ async function loadAmandaTodayCoach(){
    const funnel=$('amandaTodayFunnel');if(funnel)funnel.querySelector('span').textContent=
       calls.length+' calls → '+connections.length+' connected → '+booked.length+' booked → '+held.length+' held';
    let coach='Execution looks active today. Review outcomes and next steps.';
-   if(all.filter(a=>a.act_type==='Cold Calls').length<25)coach='Protect the 60-minute prospecting block: daily minimum is 25 cold calls (adjust for PTO).';
+   if(amandaColdGoal(dLocalDate(new Date()),dLocalDate(new Date()))&&all.filter(a=>a.act_type==='Cold Calls').length<25)coach='Protect the 60-minute prospecting block: daily minimum is 25 cold calls (adjust for PTO).';
    else if(connections.length===0)coach='Effort is happening, but contact is the weak point today.';
    else if(booked.length===0)coach='Amanda is connecting. Coach the meeting ask / next-step conversion today.';
    else if(dueAmanda.length>0)coach='Execution is moving. Clear '+dueAmanda.length+' agent'+(dueAmanda.length===1?'':'s')+' still due for outreach before day end.';
@@ -2434,8 +2437,8 @@ async function loadAmandaExecutionLive(k){
     campaignRows.push([m.agent_name,'Week '+week,done+' of '+needed+' expected touches','']);
   });
   campaignOverdue.push(...AmandaWorkload.campaigns(work));const behind=new Set(campaignOverdue.map(x=>String(x[0]).toLowerCase()));campaignRows.forEach(r=>{r[3]=behind.has(String(r[0]).toLowerCase())?'Touch due now':'On cadence';});
-  const gc=dGoal(125,k);
-  dPaintCard('cold',k==='week'?cold.length+' / '+gc:String(cold.length),'Weekly goal: '+gc,(k==='week'?dPace(cold.length,gc)+' · ':'')+'calls actually logged '+b.label.toLowerCase());
+  const gc=amandaColdWeek(),gcNow=amandaColdGoal(dBounds('week').start,dLocalDate(new Date()));
+  dPaintCard('cold',k==='week'&&gc?cold.length+' / '+gc:String(cold.length),gc?'Weekly goal: '+gc:'Required starting January 5',(k==='week'&&gcNow?dPace(cold.length,gcNow)+' · ':'')+'calls actually logged '+b.label.toLowerCase());
   dPaintCard('warm',String(warm.length),'Effort only','Non-cold call attempts');
   dPaintCard('connections',String(connections.length),'Activity only','Phone, text and meeting connections; live-call goal is 8–10/day in RM');
   dPaintCard('ctouches',String(cTouches.length),'Activity only','Connected touches with current C-tier agents');
@@ -2443,14 +2446,14 @@ async function loadAmandaExecutionLive(k){
   dPaintCard('held',String(held.length),'RM: 1 new + 1 Break Bread/day','All completed meeting types; check RM for goal-specific counts');
   dPaintCard('followups',followDone.length+' done · '+(work?overdueAmanda.length+' agents due':workWord),b.label,'Click to see exact due agents');
   dPaintCard('campaigns',active.length+' active · '+(work?campaignOverdue.length+' touches due':workWord),'Weeks 1–4','Newest New Realtor Meeting per agent');
-  const workdays=Math.max(1,Math.min(5,new Date().getDay()===0?5:new Date().getDay()));const weeklyExpected=Math.round(125*(workdays/5)),paceGap=Math.max(0,weeklyExpected-(k==='week'?cold.length:0));
-  dPaintNeed('pace','Calls / touches behind pace',k==='week'?(paceGap?paceGap+' cold calls behind expected pace for this point in the week.':'Cold-call pace is on track for this point in the week.'):'Open the Cold Calls tile for the selected-period total.',k==='week'?(paceGap?paceGap+' behind':'On track'):'View');
+  const weeklyExpected=amandaColdGoal(dBounds('week').start,dLocalDate(new Date())),paceGap=Math.max(0,weeklyExpected-(k==='week'?cold.length:0));
+  dPaintNeed('pace','Calls / touches behind pace',k==='week'?(!weeklyExpected?'Prospecting is required starting January 5.':paceGap?paceGap+' cold calls behind expected pace for this point in the week.':'Cold-call pace is on track for this point in the week.'):'Open the Cold Calls tile for the selected-period total.',k==='week'?(!weeklyExpected?'Starts Jan 5':paceGap?paceGap+' behind':'On track'):'View');
   dPaintNeed('due','Outreach due or overdue',!work?'Reading Amanda’s list: '+workWord:overdueAmanda.length?overdueAmanda.slice(0,3).map(x=>x.agent_name).join(', ')+(overdueAmanda.length>3?' +'+(overdueAmanda.length-3):''):'Nothing due on Amanda’s list.',work?overdueAmanda.length+' due'+(work.overdue?' · '+work.overdue+' overdue':''):'—');
   dPaintNeed('campaignDue','Campaign touches due',campaignOverdue.length?campaignOverdue.slice(0,3).map(x=>x[0]+' W'+String(x[1]).replace(/\D/g,'')).join(', '):work?'Active campaigns are on cadence.':'Reading Amanda’s list: '+workWord,work?campaignOverdue.length+' due':'—');
   const missing=held.filter(a=>!String(dCleanNotes(a.notes||'')).trim()||!String(a.outcome||'').trim());
   dPaintNeed('missingNotes','Meetings missing outcomes / notes',missing.length?missing.slice(0,3).map(x=>x.agent_name).join(', '):'No missing meeting outcomes/notes found in this period.',missing.length+' incomplete');
   const contactRate=dFmtPct(connections.length,calls.length),bookingRate=dFmtPct(booked.length,connections.length);
-  dPaintDiag('effort',k==='week'?'Effort · '+dPace(cold.length,gc):'Effort · '+b.label,cold.length+' cold calls logged · weekly goal '+gc);
+  dPaintDiag('effort',k==='week'?'Effort'+(gcNow?' · '+dPace(cold.length,gcNow):''):'Effort · '+b.label,cold.length+' cold calls logged'+(gc?' · weekly goal '+gc:''));
   dPaintDiag('contact','Contact · '+contactRate,connections.length+' connections from '+calls.length+' call attempts');
   dPaintDiag('booking','Booking · '+bookingRate,booked.length+' booked from '+connections.length+' connections');
   dPaintDiag('show','Show',held.length+' meetings held in '+b.label.toLowerCase());
@@ -2683,7 +2686,7 @@ function renderDirectorHome(){
  label.textContent=dBounds(amandaLive.period||'week').label+' · Amanda’s priorities';
  if(!amandaLive.loaded){container.innerHTML='<p class="meta">'+(amandaLive.error?'Activity could not refresh. Use Sync Now to retry.':'Loading activity and follow-ups…')+'</p>';return;}
  const m=amandaLive.metrics||{},weekly=amandaLive.period==='week';
- const items=[['cold','Cold calls',m.cold,125],['connections','Relationship connections',m.connections,null],['booked','Meetings booked',m.booked,null],['held','Meetings held',m.held,null]];
+ const items=[['cold','Cold calls',m.cold,amandaColdWeek()||null],['connections','Relationship connections',m.connections,null],['booked','Meetings booked',m.booked,null],['held','Meetings held',m.held,null]];
  container.innerHTML=items.map(([key,title,value,goal])=>`<button class="focusMetric" data-home-amanda="${key}"><span>${title}</span><strong>${value}${weekly&&goal!=null?' <small>/ '+goal+'</small>':''}</strong><em>${weekly&&goal!=null?(Math.max(0,goal-value)?Math.max(0,goal-value)+' remaining':'Goal met'):'Logged '+dBounds(amandaLive.period||'week').label.toLowerCase()+' · open details'}</em></button>`).join('')+`<div class="homeExceptions"><button data-home-amanda="due"><b>${m.overdue??'…'}</b> agents due for contact →</button><button data-home-amanda="campaignDue"><b>${m.campaignOverdue??'…'}</b> campaign touches due →</button><button data-home-amanda="missingNotes"><b>${(amandaLive.details.missingNotes||[]).length}</b> meetings missing notes →</button></div>`;
 }
 
@@ -2993,7 +2996,7 @@ body:has(#view-impact.active) #directorTrackerDiagnostics,body:has(#view-executi
 <script defer src="./rm-sync.js?v=20261222-leads"></script>
 <script defer src="./director-session-2027.js?v=20261218a"></script>
 <script defer src="./rm-tier-goals-2027.js?v=20261222-leads"></script>
-<script defer src="./rm-2027-director.js?v=20261230-plain1"></script>
+<script defer src="./rm-2027-director.js?v=20261230-jan5"></script>
 <script defer src="./director-relationships.js?v=20261224a"></script>
 <script defer src="./director-work-share.js?v=20261224a"></script>
 <script defer src="./rm-availability-2027.js?v=20261224a"></script>

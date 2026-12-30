@@ -169,7 +169,7 @@ function sess(fn) { if (!global.RM27DirectorSession) return Promise.reject(new E
     var snap = { week_start: ws, through: t, metrics: a, goals: g };
     return '<h3>Weekly 1:1 · Amanda · week of ' + esc(fmt(ws)) + '</h3>' +
       '<div class="r27tw"><table class="r27t"><thead><tr><th>Measure</th><th>This week</th><th>Target so far</th><th>Last week</th></tr></thead><tbody>' +
-      row('Prospecting calls (cold calls logged)', a.cold, b.cold, g.cold_calls * a.days) +
+      row('Prospecting calls (cold calls logged)', a.cold, b.cold, t < '2027-01-05' ? null : g.cold_calls * bizDays(ws < '2027-01-05' ? '2027-01-05' : ws, we < t ? we : t)) +
       row('Live conversations', a.talks, b.talks, g.conversations * a.days) +
       row('New Realtor meetings', a.meetings, b.meetings, g.new_meetings * a.days) +
       row('Break Breads', a.breads, b.breads, g.break_bread * a.days) +
