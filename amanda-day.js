@@ -27,7 +27,7 @@
   function build(rows, day) {
     var list = (rows || []).filter(hers).map(function (a) {
       var at = utc(a.created_at), ed = utc(a.edited_at), saved = dayOf(at), actual = String(a.act_date || '').slice(0, 10);
-      return { id: a.id, agent: a.agent_name, type: /override/i.test(a.act_type) ? 'Contact info updated' : a.act_type || 'Activity', outcome: a.outcome || '', kind: kind(a), note: clean(a.notes), follow: a.follow_up_date || '', at: at, time: saved === day ? clock(at) : '',
+      return { id: a.id, agent: a.agent_name, type: /override/i.test(a.act_type) ? 'Contact info updated' : a.act_type || 'Activity', outcome: a.outcome || '', kind: kind(a), note: clean(a.notes), newBuild: /\[NEW_BUILD:YES\]/.test(a.notes || ''), follow: a.follow_up_date || '', at: at, time: saved === day ? clock(at) : '',
         // Entries saved on another day, or saved this day for an earlier one, say so instead of borrowing a time.
         flag: actual && actual !== day ? 'for ' + actual : saved && saved !== day ? 'logged ' + saved : '', edited: ed && at && ed - at > 3e5 ? ed : null };
     }).sort(function (x, y) { return (y.at || 0) - (x.at || 0) || y.id - x.id; });
@@ -69,7 +69,7 @@
       body = '<div class="adSum"><b>' + D.list.length + ' logged</b> · ' + D.talked + ' talked · ' + D.attempt + ' voicemail or text · ' + D.update + ' update' + (D.update === 1 ? '' : 's') + (D.first ? '<br>First entry ' + D.first + ', latest ' + D.last : '') + '</div>' +
         '<div class="adChips">' + [['all', 'All']].concat(Object.keys(LABEL).map(function (k) { return [k, LABEL[k]]; })).map(function (c) { return '<button type="button" class="adB" data-ad="filter:' + c[0] + '" aria-pressed="' + (S.filter === c[0]) + '">' + c[1] + '</button>'; }).join('') + '</div>' +
         '<ol>' + show.map(function (x) {
-          return '<li><time>' + (x.time || '—') + '</time><div><button type="button" class="adWho" data-view-agent="' + esc(x.agent) + '">' + esc(nm(x.agent)) + '</button><div class="adMeta">' + esc(x.type) + (x.outcome && x.outcome !== 'Updated' ? ' · <b class="' + x.kind + '">' + esc(x.outcome) + '</b>' : '') + (x.flag ? ' · ' + esc(flagText(x.flag)) : '') + (x.edited ? ' · edited ' + clock(x.edited) : '') + (x.follow ? ' · follow up ' + esc(nice(String(x.follow).slice(0, 10), { weekday: undefined })) : '') + '</div>' +
+          return '<li><time>' + (x.time || '—') + '</time><div><button type="button" class="adWho" data-view-agent="' + esc(x.agent) + '">' + esc(nm(x.agent)) + '</button><div class="adMeta">' + esc(x.type) + (x.newBuild ? ' · <b>New build</b>' : '') + (x.outcome && x.outcome !== 'Updated' ? ' · <b class="' + x.kind + '">' + esc(x.outcome) + '</b>' : '') + (x.flag ? ' · ' + esc(flagText(x.flag)) : '') + (x.edited ? ' · edited ' + clock(x.edited) : '') + (x.follow ? ' · follow up ' + esc(nice(String(x.follow).slice(0, 10), { weekday: undefined })) : '') + '</div>' +
             (x.note ? '<div class="adNote">' + esc(x.note.length > 260 ? x.note.slice(0, 257) + '…' : x.note) + '</div>' : '') + '</div></li>';
         }).join('') + '</ol>' + (rows.length ? '' : '<div class="adEmpty">None of these on this day.</div>') + (rows.length > show.length ? '<button type="button" class="adB" data-ad="all">Show all ' + rows.length + '</button>' : '');
     }
