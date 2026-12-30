@@ -16,7 +16,7 @@ const nice=d=>new Date(String(d).slice(0,10)+'T12:00:00Z').toLocaleDateString('e
 const nm=n=>{n=String(n||'');return n===n.toUpperCase()?n.toLowerCase().replace(/(^|[\s'\-])([a-z])/g,(m,a,b)=>a+b.toUpperCase()):n;};
 const R={o:null,rows:null,err:false,at:0,draft:{},msg:'',busy:''};
 const due=()=>(R.rows||[]).length;
-async function load(){try{const r=await R.o.call('rm2027_reasons_needed',{});R.rows=(r||[]).filter(x=>x.talked_by===R.o.who);R.err=false;}catch(e){R.err=true;}R.at=Date.now();paint();if(R.o.changed)R.o.changed();}
+async function load(){try{const ask=()=>R.o.call('rm2027_reasons_needed',{}),r=await ask().catch(()=>new Promise(ok=>setTimeout(ok,2500)).then(ask));R.rows=(r||[]).filter(x=>x.talked_by===R.o.who);R.err=false;}catch(e){R.err=true;}R.at=Date.now();paint();if(R.o.changed)R.o.changed();}
 function paint(){
   const h=doc.getElementById('rm27Reasons');if(!h)return;const a=doc.activeElement;if(!R.force&&h.contains(a)&&/SELECT|INPUT/.test(a.tagName))return;R.force=false;
   const rows=R.rows||[];h.hidden=!rows.length&&!R.msg&&!R.err;if(h.hidden){h.innerHTML='';return;}

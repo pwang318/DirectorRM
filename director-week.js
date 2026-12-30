@@ -13,7 +13,9 @@
   function monday(d) { return add(d, -((new Date(d + 'T12:00:00Z').getUTCDay() + 6) % 7)); }
   function nice(d) { return d ? new Date(String(d).slice(0, 10) + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }) : 'none'; }
   function one(n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); }
-  function rpc(fn, args) {
+  // A busy moment can push one read past the 3-second limit: try once more, a little later, before saying it could not load.
+  function rpc(fn, args) { return call(fn, args).catch(function () { return new Promise(function (ok) { setTimeout(ok, 2500); }).then(function () { return call(fn, args); }); }); }
+  function call(fn, args) {
     return fetch(DIRECTOR_RM_URL + '/rest/v1/rpc/' + fn, { method: 'POST', headers: { apikey: DIRECTOR_RM_KEY, Authorization: 'Bearer ' + DIRECTOR_RM_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(args || {}) })
       .then(function (r) { return r.json().catch(function () { return null; }).then(function (j) { if (!r.ok) throw new Error((j && j.message) || 'Request failed (' + r.status + ')'); return j; }); });
   }
